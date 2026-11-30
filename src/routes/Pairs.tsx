@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import ToolBar from "./ToolBar";
+import { ToolBar , ToolButton } from "./ToolBar";
 import TranslationCard from "./TranslationCard";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import SearchBar from "../components/SearchBar";
+import { LanguagePicker } from "@/components/language/LanguagePicker";
+import { Eye, EyeOff, Square, SquareCheck } from "lucide-react";
 
 export type TranslationPair = {
   id: number;
@@ -43,6 +45,7 @@ export default function Pairs({ visible }: { visible: boolean }) {
       const [hasMore, setHasMore] = useState(true);
       const [showReadings, setShowReadings] = useReadingsVisible();
       const [selected, setSelected] = useState<number | null>(null);
+      const [multiSelect, setMultiSelect] = useState<boolean>(false);
 
       // re-render once a minute so "5m" style timestamps stay fresh
       const [, tick] = useReducer((n: number) => n + 1, 0);
@@ -124,16 +127,62 @@ export default function Pairs({ visible }: { visible: boolean }) {
         }
       }, []);
 
+
+      // SearchBar onSelect
+      function scrollToPair(id: number) {
+          const el = document.getElementById(`pair-${id}`);
+          const container = scrollRef.current;
+          if (!el || !container) return;
+
+          const elRect = el.getBoundingClientRect();
+          const cRect = container.getBoundingClientRect();
+          const top =
+              container.scrollTop +
+              (elRect.top - cRect.top) -
+              (container.clientHeight - elRect.height) / 2;
+
+          container.scrollTo({ top, behavior: "smooth" });
+
+          const target = (el.firstElementChild as HTMLElement) ?? el;
+          target.classList.add("ring-2", "ring-purple-300/80");
+          setTimeout(() => target.classList.remove("ring-2", "ring-purple-300/80"), 3000);
+      }
+
       /* ---------- render ---------- */
 
       return (
         <div className={`flex min-h-0 flex-1 flex-col ${visible ? "" : "hidden"}`}>
 
-            <ToolBar
-              showReadings={showReadings}
-              onToggleReadings={() => setShowReadings((v) => !v)}
+
+          <ToolBar className="flex flex-wrap px-4 gap-2 pb-2 pt-1">
+            <LanguagePicker />
+            <ToolButton
+              icon={showReadings ? Eye : EyeOff}
+              label="Readings"
+              pressed={showReadings}
+              onClick={() => setShowReadings((v) => !v)}
             />
-            <SearchBar pairs={pairs} scrollRef={scrollRef} />
+            <ToolButton
+              icon={multiSelect ? SquareCheck : Square}
+              label="Multi-Select"
+              pressed={multiSelect}
+              onClick={() => setMultiSelect(!multiSelect)}
+            />
+          </ToolBar>
+          <SearchBar
+            items={pairs}
+            getKey={(p) => p.id}
+            getText={(p) => p.source_text}
+            onSelect={(p) => scrollToPair(p.id)}
+            extraOptions={(q) => [
+                {
+                    key: "translate",
+                    label: `Translate "${q}"`,
+                    busyLabel: "Translating…",
+                    onSelect: (text) => invoke("snip_confirm", { lines: [text] }),
+                },
+            ]}
+        />
 
           <MotionConfig reducedMotion="user">
             <section

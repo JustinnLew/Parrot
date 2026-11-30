@@ -1,73 +1,74 @@
-import { RefObject, useMemo, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { TranslationPair } from "../routes/Pairs";
+import { useState } from "react";
 
-const MAX_RESULTS = 8;
+export interface ExtraOption {
+    key: string;
+    label: string;
+    /** Shown instead of `label` while `onSelect` is pending. */
+    busyLabel?: string;
+    /** Receives the trimmed query. The query is cleared once it resolves. */
+    onSelect: (query: string) => void | Promise<void>;
+}
 
-export default function SearchBar({
-    pairs,
-    scrollRef,
-}: {
-    pairs: TranslationPair[];
-    scrollRef: RefObject<HTMLElement | null>;
-}) {
+export interface SearchBarProps<T> {
+    items: T[];
+    getKey: (item: T) => string | number;
+    /** Text that is searched and shown as the primary label. */
+    getText: (item: T) => string;
+    onSelect: (item: T) => void;
+    /** Called with the trimmed query; return [] to show no extra options. */
+    extraOptions?: (query: string) => ExtraOption[];
+    placeholder?: string;
+    maxResults?: number;
+}
+
+export default function SearchBar<T>({
+    items,
+    getKey,
+    getText,
+    onSelect,
+    extraOptions,
+    placeholder = "Search...",
+    maxResults = 8,
+}: SearchBarProps<T>) {
     const [query, setQuery] = useState("");
     const [active, setActive] = useState(0);
-    const [busy, setBusy] = useState(false);
+    const [busyKey, setBusyKey] = useState<string | null>(null);
     const trimmed = query.trim();
 
-    const onTranslate = async (text: string) => {
-        await invoke("snip_confirm", {
-            lines: [text],
-        })
-    }
+    const extras: ExtraOption[] = trimmed ? (extraOptions?.(trimmed) ?? []) : [];
 
-    const matches = useMemo(() => {
-        if (!trimmed) return [];
+    const matches: T[] = [];
+    if (trimmed) {
         const q = trimmed.toLowerCase();
-        return pairs
-            .filter(
-                (p) =>
-                    p.source_text.toLowerCase().includes(q)
-            )
-            .slice(0, MAX_RESULTS);
-    }, [pairs, trimmed]);
-
-    const total = matches.length + 1; // +1 for the Translate option
-
-    function scrollToPair(id: number) {
-        const el = document.getElementById(`pair-${id}`);
-        const container = scrollRef.current;
-        if (!el || !container) return;
-
-        const elRect = el.getBoundingClientRect();
-        const cRect = container.getBoundingClientRect();
-        const top =
-            container.scrollTop +
-            (elRect.top - cRect.top) -
-            (container.clientHeight - elRect.height) / 2;
-
-        container.scrollTo({ top, behavior: "smooth" });
-
-        const target = (el.firstElementChild as HTMLElement) ?? el;
-        target.classList.add("ring-2", "ring-purple-300/80");
-        setTimeout(() => target.classList.remove("ring-2", "ring-purple-300/80"), 3000);
+        for (const item of items) {
+            if (getText(item).toLowerCase().includes(q)) {
+                matches.push(item);
+                if (matches.length >= maxResults) break;
+            }
+        }
     }
 
-    async function runTranslate() {
-        if (!trimmed || busy) return;
-        setBusy(true);
+    // Extras come first, then matches.
+    const total = extras.length + matches.length;
+
+    async function runExtra(option: ExtraOption) {
+        if (busyKey) return;
+        setBusyKey(option.key);
         try {
-            await onTranslate(trimmed);
+            await option.onSelect(trimmed);
             setQuery("");
         } finally {
-            setBusy(false);
+            setBusyKey(null);
         }
     }
 
     function choose(index: number) {
-        if (index === 0) return runTranslate();
-        scrollToPair(matches[index - 1].id);
+        if (index < extras.length) return runExtra(extras[index]);
+        const matchIndex = index - extras.length;
+        if (matchIndex < matches.length) {
+            onSelect(matches[matchIndex]);
+            setQuery("");
+        }
     }
 
     function onKeyDown(e: React.KeyboardEvent) {
@@ -92,30 +93,40 @@ export default function SearchBar({
                 className="flex-1 border border-white/40 focus:border-purple-400/70
                 ring-0 focus:ring focus:ring-purple-400/30 transition-all duration-200
                 rounded-md py-1.5 px-1.5 text-sm focus:outline-hidden"
-                placeholder="Search..."
+                placeholder={placeholder}
                 onChange={(e) => {
                     setQuery(e.target.value);
                     setActive(0);
                 }}
                 onKeyDown={onKeyDown}
             />
-            {trimmed !== "" && (
+            {trimmed !== "" && total > 0 && (
                 <div className="mt-1 max-h-64 overflow-y-auto rounded-md border border-white/20">
-                    <SearchOption
-                        active={active === 0}
-                        onHover={() => setActive(0)}
-                        onClick={() => choose(0)}
-                        primary={busy ? "Translating…" : `Translate "${trimmed}"`}
-                    />
-                    {matches.map((p, i) => (
+                    {extras.map((opt, i) => (
                         <SearchOption
-                            key={p.id}
-                            active={active === i + 1}
-                            onHover={() => setActive(i + 1)}
-                            onClick={() => choose(i + 1)}
-                            primary={p.source_text}
+                            key={opt.key}
+                            active={active === i}
+                            onHover={() => setActive(i)}
+                            onClick={() => choose(i)}
+                            primary={
+                                busyKey === opt.key
+                                    ? (opt.busyLabel ?? opt.label)
+                                    : opt.label
+                            }
                         />
                     ))}
+                    {matches.map((item, i) => {
+                        const index = extras.length + i;
+                        return (
+                            <SearchOption
+                                key={getKey(item)}
+                                active={active === index}
+                                onHover={() => setActive(index)}
+                                onClick={() => choose(index)}
+                                primary={getText(item)}
+                            />
+                        );
+                    })}
                 </div>
             )}
             <hr className="border-b border-y-0 border-white/30 pb-2 mb-1 mt-2" />
