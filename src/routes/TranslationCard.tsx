@@ -1,8 +1,8 @@
 import { useId, useState } from "react";
 import { ChevronDown, Play, X } from "lucide-react";
 import { getReadingProvider } from "../helpers/readings";
-import type { TranslationPair } from "./Main";
 import { speak } from "../helpers/tts/webSpeech";
+import { TranslationPair } from "./Pairs";
 
 function compactTime(ts: number, now = Date.now()): string {
   const secs = Math.max(0, Math.floor(now / 1000 - ts));
@@ -28,10 +28,12 @@ export default function TranslationCard({
   pair,
   showReadings,
   onDelete,
+  selected,
 }: {
   pair: TranslationPair;
   showReadings: boolean;
   onDelete: (id: number) => void;
+  selected: boolean;
 }) {
   const [main, ...alternatives] = pair.translations;
   const provider = getReadingProvider(pair.target_lang);
@@ -42,7 +44,9 @@ export default function TranslationCard({
   const hasAlts = alternatives.length > 0;
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-white/10 backdrop-blur-sm">
+    <article className={`overflow-hidden rounded-2xl border
+                        ${selected ? "border-purple-300/80" : "border-white/10" }
+                        backdrop-blur-sm`}>
       <div className="grid grid-cols-2 divide-x divide-white/10">
         <div className="flex flex-col gap-2 bg-white/4 px-4 py-3">
           <p className="text-sm leading-relaxed text-cyan-100/80">{pair.source_text}</p>

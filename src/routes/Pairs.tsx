@@ -42,6 +42,7 @@ export default function Pairs({ visible }: { visible: boolean }) {
       const [pairs, setPairs] = useState<TranslationPair[]>([]);
       const [hasMore, setHasMore] = useState(true);
       const [showReadings, setShowReadings] = useReadingsVisible();
+      const [selected, setSelected] = useState<number | null>(null);
 
       // re-render once a minute so "5m" style timestamps stay fresh
       const [, tick] = useReducer((n: number) => n + 1, 0);
@@ -153,11 +154,13 @@ export default function Pairs({ visible }: { visible: boolean }) {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, x: 48, scale: 0.92, transition: { duration: 0.18 } }}
                     transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                    onClick={() => setSelected(pair.id)}
                   >
                     <TranslationCard
                       pair={pair}
                       showReadings={showReadings}
                       onDelete={deletePair}
+                      selected={selected !== null && selected === pair.id}
                     />
                   </motion.div>
                 ))}
