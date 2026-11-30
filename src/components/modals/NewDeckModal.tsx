@@ -124,7 +124,7 @@ export default function NewDeckModal({
                                 variant="outline"
                                 disabled={!canSubmit}
                                 className="bg-cyan-400/50 hover:bg-emerald-400/60 disabled:opacity-40 cursor-pointer
-                                transition duration-200 ease-in-out hover:scale-110"
+                                transition duration-200 ease-in-out hover:scale-105"
                             >
                                 {busy ? "Creating…" : "Create deck"}
                             </Button>

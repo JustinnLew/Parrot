@@ -10,7 +10,7 @@ export default function DeckCard({
 }: {
   deck: Deck;
   onOpen?: (id: number) => void;
-  onDelete: (id: number) => void;
+  onDelete?: (id: number) => void;
   selected?: boolean;
 }) {
   const date = new Date(deck.created_at * 1000);
@@ -30,19 +30,21 @@ export default function DeckCard({
           >
             <span className="line-clamp-2">{deck.title}</span>
           </button>
-          <button
-            type="button"
-            onClick={() => onDelete(deck.id)}
-            aria-label="Delete deck"
-            title="Delete"
-            className="shrink-0 rounded-md p-1 text-cyan-200/40 transition-colors hover:bg-rose-400/15 hover:text-rose-300 focus-visible:outline-2 focus-visible:outline-rose-300/60"
-          >
-            <X size={14} strokeWidth={1.75} />
-          </button>
+          {onDelete && (
+            <button
+              type="button"
+              onClick={() => onDelete(deck.id)}
+              aria-label="Delete deck"
+              title="Delete"
+              className="shrink-0 rounded-md p-1 text-cyan-200/40 transition-colors hover:bg-rose-400/15 hover:text-rose-300 focus-visible:outline-2 focus-visible:outline-rose-300/60"
+            >
+              <X size={14} strokeWidth={1.75} />
+            </button>
+          )}
         </div>
 
         {deck.description && (
-          <p className="line-clamp-3 text-sm leading-relaxed text-cyan-100/80">
+          <p className="line-clamp-3 text-xs leading-relaxed text-cyan-100/80">
             {deck.description}
           </p>
         )}

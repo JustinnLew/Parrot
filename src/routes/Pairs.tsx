@@ -5,6 +5,8 @@ import { ToolBar , ToolButton } from "./ToolBar";
 import TranslationCard from "./TranslationCard";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import SearchBar from "../components/SearchBar";
+import SelectionBar from "../components/SelectionBar";
+import AddToDeckModal from "@/components/modals/AddToDeckModal";
 import { LanguagePicker } from "@/components/language/LanguagePicker";
 import { Eye, EyeOff, Square, SquareCheck } from "lucide-react";
 
@@ -44,8 +46,9 @@ export default function Pairs({ visible }: { visible: boolean }) {
       const [pairs, setPairs] = useState<TranslationPair[]>([]);
       const [hasMore, setHasMore] = useState(true);
       const [showReadings, setShowReadings] = useReadingsVisible();
-      const [selected, setSelected] = useState<number | null>(null);
       const [multiSelect, setMultiSelect] = useState<boolean>(false);
+      const [checked, setChecked] = useState<Set<number>>(new Set());
+      const [addOpen, setAddOpen] = useState(false);
 
       // re-render once a minute so "5m" style timestamps stay fresh
       const [, tick] = useReducer((n: number) => n + 1, 0);
@@ -122,11 +125,27 @@ export default function Pairs({ visible }: { visible: boolean }) {
         try {
           await invoke("delete_translation_pairs", { pairIds: [id] });
           setPairs((prev) => prev.filter((p) => p.id !== id));
+          setChecked((prev) => { return new Set([...prev].filter((i) => i !== id))});
         } catch (e) {
           console.error("Failed to delete pair", e);
         }
       }, []);
 
+      /* ---------- multi-select ---------- */
+
+      const toggleChecked = useCallback((id: number) => {
+        setChecked((prev) => {
+          const next = new Set(prev);
+          if (next.has(id)) next.delete(id);
+          else next.add(id);
+          return next;
+        });
+      }, []);
+
+      async function addToDeck(deckId: number) {
+        // await invoke("deck_add_pairs", { deckId, pairIds: Array.from(checked) });
+        setChecked(new Set());
+      }
 
       // SearchBar onSelect
       function scrollToPair(id: number) {
@@ -151,9 +170,7 @@ export default function Pairs({ visible }: { visible: boolean }) {
       /* ---------- render ---------- */
 
       return (
-        <div className={`flex min-h-0 flex-1 flex-col ${visible ? "" : "hidden"}`}>
-
-
+        <div className={`relative flex min-h-0 flex-1 flex-col ${visible ? "" : "hidden"}`}>
           <ToolBar className="flex flex-wrap px-4 gap-2 pb-2 pt-1">
             <LanguagePicker />
             <ToolButton
@@ -166,7 +183,7 @@ export default function Pairs({ visible }: { visible: boolean }) {
               icon={multiSelect ? SquareCheck : Square}
               label="Multi-Select"
               pressed={multiSelect}
-              onClick={() => setMultiSelect(!multiSelect)}
+              onClick={() => { setMultiSelect(!multiSelect); setChecked(new Set())}}
             />
           </ToolBar>
           <SearchBar
@@ -187,7 +204,9 @@ export default function Pairs({ visible }: { visible: boolean }) {
           <MotionConfig reducedMotion="user">
             <section
               ref={scrollRef}
-              className="scroll-glass relative flex-1 space-y-2 overflow-y-auto px-4 pb-4 overflow-x-hidden"
+              className={`scroll-glass relative flex-1 space-y-2 overflow-y-auto px-4 overflow-x-hidden ${
+                checked.size > 0 ? "pb-20" : "pb-4"
+              }`}
             >
               <AnimatePresence initial={false} mode="popLayout">
                 {pairs.map((pair) => (
@@ -195,6 +214,7 @@ export default function Pairs({ visible }: { visible: boolean }) {
                     id={`pair-${pair.id}`}
                     key={pair.id}
                     layout="position"
+                    className={multiSelect ? "cursor-pointer" : undefined}
                     initial={
                       liveIds.current.has(pair.id)
                         ? { opacity: 0, y: -16, scale: 0.96 }
@@ -203,13 +223,18 @@ export default function Pairs({ visible }: { visible: boolean }) {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, x: 48, scale: 0.92, transition: { duration: 0.18 } }}
                     transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                    onClick={() => setSelected(pair.id)}
+                    onClick={(e) => {
+                      if (multiSelect) {
+                        if ((e.target as HTMLElement).closest("button")) return;
+                        toggleChecked(pair.id);
+                      }
+                    }}
                   >
                     <TranslationCard
                       pair={pair}
                       showReadings={showReadings}
                       onDelete={deletePair}
-                      selected={selected !== null && selected === pair.id}
+                      selected={checked.has(pair.id)}
                     />
                   </motion.div>
                 ))}
@@ -223,7 +248,20 @@ export default function Pairs({ visible }: { visible: boolean }) {
 
               {hasMore && <div ref={sentinelRef} className="h-px" />}
             </section>
+
+            <SelectionBar
+              count={checked.size}
+              onAddToDeck={() => setAddOpen(true)}
+              onClear={() => setChecked(new Set())}
+            />
           </MotionConfig>
+
+          <AddToDeckModal
+            open={addOpen}
+            onOpenChange={setAddOpen}
+            count={checked.size}
+            onConfirm={addToDeck}
+          />
         </div>
       );
 }
