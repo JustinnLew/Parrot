@@ -7,6 +7,7 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
+    DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -64,7 +65,8 @@ export default function NewDeckModal({
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent
-                className="overflow-hidden rounded-2xl bg-blue-800/10 p-0 border-2 border-purple-300/80 backdrop-blur-xl sm:max-w-md w-4/5"
+                className="overflow-hidden rounded-2xl bg-blue-800/10 p-0 border-2 border-purple-300/80
+                    backdrop-blur-xl sm:max-w-md w-4/5 text-white"
             >
                 <form onSubmit={onSubmit}>
                     <DialogHeader className="bg-cyan-400/10 px-5 py-4 text-left">
