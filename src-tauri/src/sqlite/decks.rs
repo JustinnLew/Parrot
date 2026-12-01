@@ -1,8 +1,8 @@
-use rusqlite::{params};
+use rusqlite::params;
 use serde::Serialize;
 use tauri::State;
 
-use crate::sqlite::Db;
+use crate::sqlite::{Db, cards::{Card, CardData, card_from_pair, insert_card}};
 
 #[derive(Serialize)]
 pub struct DeckSummary {
@@ -10,19 +10,7 @@ pub struct DeckSummary {
     pub title: String,
     pub description: Option<String>,
     pub created_at: i64,
-    pub pair_count: i64,
-}
-
-#[derive(Serialize)]
-pub struct DeckPair {
-    pub pair_id: i64,
-    pub source_text: Option<String>,
-    pub translations: String, // stored text, parse it where you need it
-    pub source_lang: String,
-    pub target_lang: String,
-    pub note: Option<String>,
-    pub reversed: bool,
-    pub position: i64,
+    pub card_count: i64,
 }
 
 const PAGE_SIZE: i64 = 50;
@@ -49,69 +37,67 @@ pub async fn deck_create(
 #[tauri::command]
 pub async fn deck_delete(db: State<'_, Db>, deck_id: i64) -> Result<(), String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    // cascades to deck_pairs; the pairs themselves (and their progress) stay
     conn.execute("DELETE FROM decks WHERE id = ?1", params![deck_id])
         .map_err(|e| e.to_string())?;
     Ok(())
 }
 
+/// Snapshots each pair into a `translation` card at the end of the deck.
+/// All-or-nothing: if any pair can't be converted, nothing is added.
 #[tauri::command]
-pub async fn deck_add_pair(
-    db: State<'_, Db>,
-    deck_id: i64,
-    pair_id: i64,
-    reversed: bool,
-) -> Result<(), String> {
-    let conn = db.0.lock().map_err(|e| e.to_string())?;
-    conn.execute(
-        "INSERT INTO deck_pairs (deck_id, pair_id, reversed, position)
-         VALUES (?1, ?2, ?3,
-                 (SELECT COALESCE(MAX(position) + 1, 0) FROM deck_pairs WHERE deck_id = ?1))
-         ON CONFLICT (deck_id, pair_id) DO NOTHING",
-        params![deck_id, pair_id, reversed as i64],
-    )
-    .map_err(|e| e.to_string())?;
-    Ok(())
-}
-
-#[tauri::command]
-pub async fn deck_delete_pair(
-    db: State<'_, Db>,
-    deck_id: i64,
-    pair_id: i64,
-) -> Result<(), String> {
-    let conn = db.0.lock().map_err(|e| e.to_string())?;
-    // removes the card from this deck only, never the card itself
-    conn.execute(
-        "DELETE FROM deck_pairs WHERE deck_id = ?1 AND pair_id = ?2",
-        params![deck_id, pair_id],
-    )
-    .map_err(|e| e.to_string())?;
-    Ok(())
-}
-
-/// `pair_ids`: full deck in its new order.
-#[tauri::command]
-pub async fn deck_rearrange_pairs(
+pub async fn deck_add_pairs(
     db: State<'_, Db>,
     deck_id: i64,
     pair_ids: Vec<i64>,
 ) -> Result<(), String> {
     let mut conn = db.0.lock().map_err(|e| e.to_string())?;
     let tx = conn.transaction().map_err(|e| e.to_string())?;
+    for pair_id in pair_ids {
+        // returning early drops the transaction, which rolls it back
+        let data = card_from_pair(&tx, pair_id)?;
+        insert_card(&tx, deck_id, &data)?;
+    }
+    tx.commit().map_err(|e| e.to_string())
+}
+
+/// Adds a card of any kind (e.g. `{ "kind": "custom", "front": "..", "back": ".." }`).
+#[tauri::command]
+pub async fn deck_add_card(
+    db: State<'_, Db>,
+    deck_id: i64,
+    data: CardData,
+) -> Result<i64, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    insert_card(&conn, deck_id, &data)
+}
+
+#[tauri::command]
+pub async fn deck_delete_card(db: State<'_, Db>, card_id: i64) -> Result<(), String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    conn.execute("DELETE FROM cards WHERE id = ?1", params![card_id])
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+/// `card_ids`: full deck in its new order.
+#[tauri::command]
+pub async fn deck_rearrange_cards(
+    db: State<'_, Db>,
+    deck_id: i64,
+    card_ids: Vec<i64>,
+) -> Result<(), String> {
+    let mut conn = db.0.lock().map_err(|e| e.to_string())?;
+    let tx = conn.transaction().map_err(|e| e.to_string())?;
     {
         let mut stmt = tx
-            .prepare(
-                "UPDATE deck_pairs SET position = ?1 WHERE deck_id = ?2 AND pair_id = ?3",
-            )
+            .prepare("UPDATE cards SET position = ?1 WHERE deck_id = ?2 AND id = ?3")
             .map_err(|e| e.to_string())?;
-        for (i, pair_id) in pair_ids.iter().enumerate() {
+        for (i, card_id) in card_ids.iter().enumerate() {
             let changed = stmt
-                .execute(params![i as i64, deck_id, pair_id])
+                .execute(params![i as i64, deck_id, card_id])
                 .map_err(|e| e.to_string())?;
             if changed == 0 {
-                // returning here drops the transaction, which rolls it back
-                return Err(format!("Card {pair_id} isn't in this deck"));
+                return Err(format!("Card {card_id} isn't in this deck"));
             }
         }
     }
@@ -145,7 +131,7 @@ pub async fn deck_list(db: State<'_, Db>, cursor: Option<i64>) -> Result<Vec<Dec
     let mut stmt = conn
         .prepare(
             "SELECT d.id, d.title, d.description, d.created_at,
-                    (SELECT COUNT(*) FROM deck_pairs dp WHERE dp.deck_id = d.id)
+                    (SELECT COUNT(*) FROM cards c WHERE c.deck_id = d.id)
              FROM decks d
              WHERE (?1 IS NULL OR d.id < ?1)
              ORDER BY d.id DESC
@@ -160,7 +146,7 @@ pub async fn deck_list(db: State<'_, Db>, cursor: Option<i64>) -> Result<Vec<Dec
                 title: r.get(1)?,
                 description: r.get(2)?,
                 created_at: r.get(3)?,
-                pair_count: r.get(4)?,
+                card_count: r.get(4)?,
             })
         })
         .map_err(|e| e.to_string())?
@@ -171,33 +157,35 @@ pub async fn deck_list(db: State<'_, Db>, cursor: Option<i64>) -> Result<Vec<Dec
 }
 
 #[tauri::command]
-pub async fn deck_pairs_list(db: State<'_, Db>, deck_id: i64) -> Result<Vec<DeckPair>, String> {
+pub async fn deck_cards_list(db: State<'_, Db>, deck_id: i64) -> Result<Vec<Card>, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
     let mut stmt = conn
         .prepare(
-            "SELECT p.id, p.source_text, p.translations, p.source_lang, p.target_lang,
-                    p.note, dp.reversed, dp.position
-             FROM deck_pairs dp
-             JOIN pairs p ON p.id = dp.pair_id
-             WHERE dp.deck_id = ?1
-             ORDER BY dp.position, p.id",
+            "
+            SELECT id, position, created_at, data
+            FROM cards
+            WHERE deck_id = ?1 ORDER BY position, id
+            ",
         )
         .map_err(|e| e.to_string())?;
     let rows = stmt
         .query_map(params![deck_id], |r| {
-            Ok(DeckPair {
-                pair_id: r.get(0)?,
-                source_text: r.get(1)?,
-                translations: r.get(2)?,
-                source_lang: r.get(3)?,
-                target_lang: r.get(4)?,
-                note: r.get(5)?,
-                reversed: r.get(6)?,
-                position: r.get(7)?,
-            })
+            Ok((
+                r.get::<_, i64>(0)?,
+                r.get::<_, i64>(1)?,
+                r.get::<_, i64>(2)?,
+                r.get::<_, String>(3)?,
+            ))
         })
         .map_err(|e| e.to_string())?
         .collect::<Result<Vec<_>, _>>()
         .map_err(|e| e.to_string())?;
-    Ok(rows)
+
+    rows.into_iter()
+        .map(|(id, position, created_at, payload)| {
+            let data = serde_json::from_str::<CardData>(&payload)
+                .map_err(|e| format!("Card {id} has unreadable data: {e}"))?;
+            Ok(Card { id, deck_id, position, created_at, data })
+        })
+        .collect::<Result<Vec<Card>, String>>()
 }

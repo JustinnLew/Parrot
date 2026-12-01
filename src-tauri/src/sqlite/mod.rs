@@ -5,6 +5,7 @@ use tauri::{AppHandle, Manager};
 
 pub mod pairs;
 pub mod decks;
+pub mod cards;
 pub struct Db(Mutex<Connection>);
 
 pub fn init(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
@@ -19,7 +20,7 @@ pub fn init(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
 
         CREATE TABLE IF NOT EXISTS pairs (
             id              INTEGER PRIMARY KEY,
-            source_text     TEXT,
+            source_text     TEXT NOT NULL,
             translations    TEXT NOT NULL,
             source_lang     TEXT NOT NULL,
             target_lang     TEXT NOT NULL,
@@ -34,14 +35,16 @@ pub fn init(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             created_at      INTEGER NOT NULL
         );
 
-        CREATE TABLE IF NOT EXISTS deck_pairs (
-            deck_id         INTEGER NOT NULL REFERENCES decks(id) ON DELETE CASCADE,
-            pair_id         INTEGER NOT NULL REFERENCES pairs(id) ON DELETE CASCADE,
-            reversed        INTEGER NOT NULL DEFAULT 0,
-            position        INTEGER NOT NULL,
-            PRIMARY KEY (deck_id, pair_id)
+        CREATE TABLE IF NOT EXISTS cards (
+            id         INTEGER PRIMARY KEY,
+            deck_id    INTEGER NOT NULL REFERENCES decks(id) ON DELETE CASCADE,
+            data       TEXT NOT NULL
+                        CHECK (json_valid(data) AND json_extract(data, '$.kind') IS NOT NULL),
+            position   INTEGER NOT NULL,
+            created_at INTEGER NOT NULL
         );
-        CREATE INDEX IF NOT EXISTS idx_deck_pairs_pair ON deck_pairs(pair_id);
+        CREATE INDEX IF NOT EXISTS cards_deck ON cards(deck_id, position);
+
         COMMIT;"
     )?;
 
