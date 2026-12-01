@@ -26,7 +26,7 @@ export default function TranslationCard({
 
   return (
     <article className={`overflow-hidden rounded-2xl border-2
-                        ${selected ? "border-purple-300/80" : "border-white/10" }
+                        ${selected ? "border-highlight" : "border-white/10" }
                         backdrop-blur-sm`}>
       <div className="grid grid-cols-2 divide-x divide-white/10">
         <div className="flex flex-col gap-2 bg-white/4 px-4 py-3">

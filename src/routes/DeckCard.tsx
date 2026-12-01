@@ -17,8 +17,8 @@ export default function DeckCard({
 
   return (
     <article
-      className={`overflow-hidden rounded-2xl border backdrop-blur-sm ${
-        selected ? "border-purple-300/80" : "border-white/10"
+      className={`overflow-hidden rounded-2xl border-2 backdrop-blur-sm ${
+        selected ? "border-highlight" : "border-white/10"
       }`}
     >
       <div className="flex flex-col gap-1 bg-cyan-400/10 px-4 py-3">

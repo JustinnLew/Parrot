@@ -143,7 +143,7 @@ export default function Pairs({ visible }: { visible: boolean }) {
       }, []);
 
       async function addToDeck(deckId: number) {
-        // await invoke("deck_add_pairs", { deckId, pairIds: Array.from(checked) });
+        await invoke("deck_add_pairs", { deckId, pairIds: Array.from(checked) });
         setChecked(new Set());
       }
 
@@ -163,8 +163,8 @@ export default function Pairs({ visible }: { visible: boolean }) {
           container.scrollTo({ top, behavior: "smooth" });
 
           const target = (el.firstElementChild as HTMLElement) ?? el;
-          target.classList.add("ring-2", "ring-purple-300/80");
-          setTimeout(() => target.classList.remove("ring-2", "ring-purple-300/80"), 3000);
+          target.classList.add("ring-2", "ring-highlight");
+          setTimeout(() => target.classList.remove("ring-2", "ring-highlight"), 3000);
       }
 
       /* ---------- render ---------- */
