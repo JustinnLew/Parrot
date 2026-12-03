@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
-import type { Deck } from "./Decks";
 import { compactTime } from "@/helpers/time";
+import { Deck } from "./Decks";
 
 export default function DeckCard({
   deck,
@@ -9,27 +9,22 @@ export default function DeckCard({
   selected = false,
 }: {
   deck: Deck;
-  onOpen?: (id: number) => void;
+  onOpen?: () => void;
   onDelete?: (id: number) => void;
   selected?: boolean;
 }) {
   const date = new Date(deck.created_at * 1000);
 
   return (
-    <article
-      className={`overflow-hidden rounded-2xl border-2 backdrop-blur-sm ${
+    <div
+      className={`overflow-hidden rounded-2xl border-2 backdrop-blur-sm hover:border-white/40 cursor-pointer hover:scale-101 ${
         selected ? "border-highlight" : "border-white/10"
       }`}
+      onClick={onOpen}
     >
       <div className="flex flex-col gap-1 bg-cyan-400/10 px-4 py-3">
         <div className="flex items-start justify-between gap-1">
-          <button
-            type="button"
-            onClick={() => onOpen?.(deck.id)}
-            className="min-w-0 rounded-md text-left text-sm font-medium leading-relaxed text-white transition-colors hover:text-cyan-100 focus-visible:outline-2 focus-visible:outline-cyan-300/60"
-          >
-            <span className="line-clamp-2">{deck.title}</span>
-          </button>
+          <span className="line-clamp-2">{deck.title}</span>
           {onDelete && (
             <button
               type="button"
@@ -58,6 +53,6 @@ export default function DeckCard({
           {compactTime(deck.created_at)}
         </time>
       </div>
-    </article>
+    </div>
   );
 }

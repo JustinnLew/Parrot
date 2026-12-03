@@ -10,8 +10,8 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import SearchBar from "@/components/SearchBar";
-import DeckCard from "@/routes/DeckCard";
-import type { Deck } from "@/routes/Decks";
+import type { Deck } from "@/routes/Deck/Decks";
+import DeckCard from "@/routes/Deck/DeckCard";
 
 export default function AddToDeckModal({
     open,

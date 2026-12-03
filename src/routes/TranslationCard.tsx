@@ -25,7 +25,7 @@ export default function TranslationCard({
   const hasAlts = alternatives.length > 0;
 
   return (
-    <article className={`overflow-hidden rounded-2xl border-2
+    <article className={`overflow-hidden rounded-2xl border-2 hover:scale-101
                         ${selected ? "border-highlight" : "border-white/10" }
                         backdrop-blur-sm`}>
       <div className="grid grid-cols-2 divide-x divide-white/10">

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import NavBar from "./NavBar";
 import Pairs from "./Pairs";
-import Decks from "./Decks";
+import Decks from "./Deck/Decks";
 // import Decks from "./Decks";
 
 export type Tab = "pairs" | "decks" | "progress";

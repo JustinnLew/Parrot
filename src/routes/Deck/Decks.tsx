@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { ToolBar, ToolButton } from "./ToolBar";
+import { ToolBar, ToolButton } from "../ToolBar";
 import { Plus } from "lucide-react";
 import NewDeckModal from "@/components/modals/NewDeckModal";
 import { invoke } from "@tauri-apps/api/core";
 import SearchBar from "@/components/SearchBar";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import DeckCard from "./DeckCard";
+import DeckHome from "./DeckHome";
 
 export type Deck = {
     id: number;
@@ -17,6 +18,7 @@ export type Deck = {
 export default function Decks({ visible }: { visible: boolean }) {
     const [decks, setDecks] = useState<Deck[]>([]);
     const [newOpen, setNewOpen] = useState<boolean>(false);
+    const [selected, setSelected] = useState<Deck | null>(null);
 
     const [, tick] = useReducer((n: number) => n + 1, 0);
     useEffect(() => {
@@ -90,7 +92,9 @@ export default function Decks({ visible }: { visible: boolean }) {
     }
 
     return (
-        <div className={`${visible ? "" : "hidden"}`}>
+        <div className={`flex min-h-0 flex-1 flex-col ${visible ? "" : "hidden"}`}>
+            {selected ? <DeckHome deck={selected} onClose={() => setSelected(null)}/> :
+            <>
             <ToolBar className="flex flex-wrap px-4 gap-2 pb-2 pt-1">
                 <ToolButton
                 icon={Plus}
@@ -103,15 +107,15 @@ export default function Decks({ visible }: { visible: boolean }) {
                 getKey={(d) => d.id}
                 getText={(d) => d.title}
                 onSelect={(d) => scrollToDeck(d.id)}
-            />
+                />
             <MotionConfig reducedMotion="user">
             <section
               ref={scrollRef}
               className="scroll-glass relative flex-1 space-y-2 overflow-y-auto px-4 pb-4 overflow-x-hidden"
-            >
+              >
               <AnimatePresence initial={false} mode="popLayout">
                 {decks.map((deck) => (
-                  <motion.div
+                    <motion.div
                     id={`deck-${deck.id}`}
                     key={deck.id}
                     layout="position"
@@ -122,7 +126,7 @@ export default function Decks({ visible }: { visible: boolean }) {
                     <DeckCard
                         key={deck.id}
                         deck={deck}
-                        onOpen={(id) => {/* navigate to the deck */}}
+                        onOpen={() => {setSelected(deck)}}
                         onDelete={async (id) => {
                             await invoke("deck_delete", { deckId: id })
                             .then(() => setDecks((prev) => prev.filter((d) => d.id !== id)))
@@ -134,7 +138,7 @@ export default function Decks({ visible }: { visible: boolean }) {
               </AnimatePresence>
 
               {!hasMore && decks.length === 0 && (
-                <p className="pt-8 text-center text-sm text-cyan-200/50">
+                  <p className="pt-8 text-center text-sm text-cyan-200/50">
                   No decks yet...
                 </p>
               )}
@@ -143,21 +147,23 @@ export default function Decks({ visible }: { visible: boolean }) {
             </section>
           </MotionConfig>
           <NewDeckModal
-            open={newOpen}
-            onOpenChange={setNewOpen}
-            onCreate={async ({ title, description }) => {
-                const id = await invoke<number>("deck_create", { title, description });
-                setDecks((prev) => [
-                    ...prev,
-                    {
-                        id,
-                        title,
-                        description,
-                        created_at: Math.floor(Date.now() / 1000),
+          open={newOpen}
+          onOpenChange={setNewOpen}
+          onCreate={async ({ title, description }) => {
+              const id = await invoke<number>("deck_create", { title, description });
+              setDecks((prev) => [
+                  {
+                      id,
+                      title,
+                      description,
+                      created_at: Math.floor(Date.now() / 1000),
                     },
+                  ...prev,
                 ]);
             }}
             />
+            </>
+        }
         </div>
     )
 }
