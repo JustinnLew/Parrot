@@ -32,7 +32,7 @@ export function ToolButton({
       title={label}
       aria-pressed={pressed}
       className={cn(
-        "flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-cyan-300/60",
+        "cursor-pointer flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-cyan-300/60",
         pressed
           ? "bg-cyan-400/15 text-cyan-100"
           : "text-cyan-200/80 hover:bg-white/10 hover:text-cyan-100",

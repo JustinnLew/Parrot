@@ -28,7 +28,10 @@ export default function DeckCard({
           {onDelete && (
             <button
               type="button"
-              onClick={() => onDelete(deck.id)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(deck.id)
+              }}
               aria-label="Delete deck"
               title="Delete"
               className="shrink-0 rounded-md p-1 text-cyan-200/40 transition-colors hover:bg-rose-400/15 hover:text-rose-300 focus-visible:outline-2 focus-visible:outline-rose-300/60"

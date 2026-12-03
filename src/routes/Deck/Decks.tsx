@@ -6,7 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import SearchBar from "@/components/SearchBar";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import DeckCard from "./DeckCard";
-import DeckHome from "./DeckHome";
+import DeckPage from "./DeckPage";
 
 export type Deck = {
     id: number;
@@ -93,7 +93,7 @@ export default function Decks({ visible }: { visible: boolean }) {
 
     return (
         <div className={`flex min-h-0 flex-1 flex-col ${visible ? "" : "hidden"}`}>
-            {selected ? <DeckHome deck={selected} onClose={() => setSelected(null)}/> :
+            {selected ? <DeckPage deck={selected} onClose={() => setSelected(null)}/> :
             <>
             <ToolBar className="flex flex-wrap px-4 gap-2 pb-2 pt-1">
                 <ToolButton
