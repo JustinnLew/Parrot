@@ -21,7 +21,7 @@ export default function DeckHome({
     setState: Dispatch<SetStateAction<DeckState>>
 }) {
     return (
-        <div className="flex flex-col px-4 gap-2 overflow-y-scroll scroll-glass ">
+        <div className="flex flex-col px-4 gap-3 overflow-y-scroll scroll-glass ">
             <ToolBar className="flex gap-2 pb-2 pt-1 justify-between">
                 <ToolButton
                     icon={ArrowLeft}
