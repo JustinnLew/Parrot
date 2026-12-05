@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Card } from "./DeckPage";
 import { getReadingProvider } from "@/helpers/readings";
 import { speak } from "@/helpers/tts/webSpeech";
@@ -72,6 +72,10 @@ function FlipCard({
   meta?: ReactNode;
 }) {
   const [flipped, setFlipped] = useState(false);
+
+  useEffect(() => {
+    setFlipped(false);
+  }, [front])
 
   return (
     <button
