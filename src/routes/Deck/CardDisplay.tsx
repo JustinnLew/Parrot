@@ -1,14 +1,65 @@
 import { useState, type ReactNode } from "react";
 import { Card } from "./DeckPage";
+import { getReadingProvider } from "@/helpers/readings";
+import { speak } from "@/helpers/tts/webSpeech";
+import { Eye, EyeOff, Play } from "lucide-react";
 
-// The face is only a clipped shell; scrolling happens in an inner element.
+type Variant = "compact" | "review";
+
 const face =
   "absolute inset-0 flex flex-col overflow-hidden rounded-2xl border border-white/10 " +
   "px-3 py-2 text-center backface-hidden transition-colors group-hover:border-white/40";
-
-// Scrolls when the content is taller than the card. `min-h-0` lets it shrink inside
-// the flex column; the child's `my-auto` centres short content without clipping tall content.
 const scroller = "scroll-glass flex min-h-0 flex-1 flex-col overflow-y-auto";
+
+function Side({
+  text,
+  lang,
+  large,
+  tone,
+  children,
+}: {
+  text: string;
+  lang: string;
+  large: boolean;
+  tone: string;
+  children?: ReactNode;
+}) {
+  const [showReadings, setShowReadings] = useState<boolean>(false);
+  const provider = showReadings ? getReadingProvider(lang) : undefined;
+  const reading = provider ? provider.annotate(text) : null;
+
+  return (
+    <span className="my-auto flex flex-col gap-1">
+      <div className={`absolute top-3 right-3 flex gap-3 ${large ? "" : "hidden"}`}>
+        <button
+          className="cursor-pointer text-cyan-200/70 transition-all hover:scale-110 hover:text-cyan-100"
+          onClick={(e) => {
+            setShowReadings(!showReadings);
+            e.stopPropagation();
+          }}
+        >
+          {showReadings ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
+        </button>
+        <button
+          className="cursor-pointer text-cyan-200/70 transition-all hover:scale-110 hover:text-cyan-100"
+          onClick={(e) => {
+            speak(text, lang);
+            e.stopPropagation();
+          }}
+        >
+          <Play className="size-4" />
+        </button>
+      </div>
+      <span className={`leading-snug ${tone} ${large ? "text-2xl" : "text-sm"}`}>{text}</span>
+      {reading && (
+        <span className={`leading-snug text-cyan-200/70 ${large ? "text-sm" : "text-xs"}`}>
+          {reading}
+        </span>
+      )}
+      {children}
+    </span>
+  );
+}
 
 // Compact card that flips on click to reveal the answer.
 function FlipCard({
@@ -57,23 +108,37 @@ function FlipCard({
   );
 }
 
-export default function CardDisplay({ card }: { card: Card }) {
-  switch (card.kind) {
+export default function CardDisplay({
+  card,
+  variant = "compact",
+}: {
+  card: Card;
+  variant?: Variant;
+}) {
+  const review = variant === "review";
+   switch (card.kind) {
     case "translation": {
-      const [main, ...alternatives] = card.translations;
+      const [main, ..._] = card.translations;
+
       return (
         <FlipCard
-          front={card.source_text}
           meta={`${card.source_lang} → ${card.target_lang}`}
+          front={
+            <Side
+              text={card.source_text}
+              lang={card.source_lang}
+              large={review}
+              tone="text-cyan-100/80"
+            />
+          }
           back={
-            <>
-              <span className="text-sm leading-snug text-white">{main}</span>
-              {alternatives.length > 0 && (
-                <span className="text-[11px] leading-snug text-cyan-200/60">
-                  {alternatives.join(" · ")}
-                </span>
-              )}
-            </>
+            <Side
+              text={main}
+              lang={card.target_lang}
+              large={review}
+              tone="text-white"
+            >
+            </Side>
           }
         />
       );
@@ -81,12 +146,25 @@ export default function CardDisplay({ card }: { card: Card }) {
     case "custom":
       return (
         <FlipCard
-          front={card.front}
-          back={<span className="text-sm leading-snug text-white">{card.back}</span>}
+          front={
+            <span className="my-auto">
+              <span
+                className={`leading-snug text-cyan-100/80 ${review ? "text-2xl" : "text-sm"}`}
+              >
+                {card.front}
+              </span>
+            </span>
+          }
+          back={
+            <span className="my-auto">
+              <span className={`leading-snug text-white ${review ? "text-2xl" : "text-sm"}`}>
+                {card.back}
+              </span>
+            </span>
+          }
         />
       );
     default: {
-      // compile error here if a new kind is added to CardData without a renderer
       const _exhaustive: never = card;
       return _exhaustive;
     }
