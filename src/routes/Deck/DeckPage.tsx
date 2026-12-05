@@ -3,6 +3,7 @@ import { useEffect, useState } from "react"
 import { invoke } from "@tauri-apps/api/core"
 import DeckHome from "./DeckHome"
 import ReviewCard from "./ReviewCard";
+import DeckDone from "./DeckDone";
 
 type CardData =
     | {
@@ -73,6 +74,13 @@ export default function DeckPage({
                 setCardsIndex(0);
             }}/>
         case "done":
-            return <button onClick={() => setState("home")}>asasdasdd</button>
+            return (
+                <DeckDone
+                    deck={deck}
+                    cardCount={cards.length}
+                    onHome={() => setState("home")}
+                    onReviewAgain={() => setState("review")}
+                />
+            )
     }
 }
