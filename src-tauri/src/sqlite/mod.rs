@@ -7,7 +7,7 @@ pub mod cards;
 pub mod decks;
 pub mod fsrs;
 pub mod pairs;
-pub struct Db(Mutex<Connection>);
+pub struct Db(pub Mutex<Connection>);
 
 pub fn init(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let dir = app.path().app_data_dir()?;
@@ -60,7 +60,6 @@ pub fn init(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             due             INTEGER NOT NULL,
             scheduled_days  INTEGER NOT NULL,
             reps            INTEGER NOT NULL DEFAULT 0,
-            lapses          INTEGER NOT NULL DEFAULT 0,
             last_review     INTEGER NOT NULL
         );
         CREATE INDEX IF NOT EXISTS card_states_due ON card_states(due);

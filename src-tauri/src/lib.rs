@@ -54,7 +54,8 @@ pub fn run() {
             sqlite::cards::card_edit,
             settings::settings_set_source_lang,
             settings::settings_set_target_lang,
-            settings::settings_get
+            settings::settings_get,
+            scheduler::submit_rating
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
