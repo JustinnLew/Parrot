@@ -4,11 +4,7 @@ use tauri::State;
 
 use crate::sqlite::Db;
 
-/// The kind-specific part of a card. Stored as JSON in `cards.data`; the serde
-/// tag puts `"kind"` inside that JSON, which is the only place the type is stored.
-///
-/// To add a card type: add a variant here, a line in `kind()` and `validate()`,
-/// and a renderer/editor on the frontend.
+/// The kind-specific part of a card. Stored as JSON in `cards.data
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum CardData {
@@ -36,7 +32,11 @@ impl CardData {
 
     pub fn validate(&self) -> Result<(), String> {
         match self {
-            CardData::Translation { source_text, translations, .. } => {
+            CardData::Translation {
+                source_text,
+                translations,
+                ..
+            } => {
                 if source_text.trim().is_empty() {
                     return Err("Card needs source text".into());
                 }
@@ -68,16 +68,21 @@ pub struct Card {
 pub fn insert_card(conn: &Connection, deck_id: i64, data: &CardData) -> Result<i64, String> {
     data.validate()?;
     let payload = serde_json::to_string(data).map_err(|e| e.to_string())?;
-    conn.prepare_cached(
-        "INSERT INTO cards (deck_id, data, position, created_at)
-            VALUES (?1, ?2,
-                (SELECT COALESCE(MAX(position) + 1, 0) FROM cards WHERE deck_id = ?1),
-                unixepoch())",
+    conn.execute(
+        "INSERT INTO cards (data, created_at) VALUES (?1, unixepoch())",
+        params![payload],
     )
-    .map_err(|e| e.to_string())?
-    .execute(params![deck_id, payload])
     .map_err(|e| e.to_string())?;
-    Ok(conn.last_insert_rowid())
+    let card_id = conn.last_insert_rowid();
+
+    conn.execute(
+        "INSERT INTO card_decks (card_id, deck_id, position)
+         VALUES (?1, ?2, (SELECT COALESCE(MAX(position), -1) + 1
+                          FROM card_decks WHERE deck_id = ?2))",
+        params![card_id, deck_id],
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(card_id)
 }
 
 /// Snapshots a pair into a translation card payload
@@ -106,16 +111,18 @@ pub fn card_from_pair(conn: &Connection, pair_id: i64) -> Result<CardData, Strin
     let translations = serde_json::from_str::<Vec<String>>(&translations)
         .map_err(|e| format!("Pair {pair_id} has malformed translations: {e}"))?;
 
-    Ok(CardData::Translation { source_text, source_lang, target_lang, translations, note })
+    Ok(CardData::Translation {
+        source_text,
+        source_lang,
+        target_lang,
+        translations,
+        note,
+    })
 }
 
 /// Replaces a card's payload. The kind can't change: a mismatch is rejected.
 #[tauri::command]
-pub async fn card_edit(
-    db: State<'_, Db>,
-    card_id: i64,
-    data: CardData,
-) -> Result<(), String> {
+pub async fn card_edit(db: State<'_, Db>, card_id: i64, data: CardData) -> Result<(), String> {
     data.validate()?;
     let payload = serde_json::to_string(&data).map_err(|e| e.to_string())?;
     let conn = db.0.lock().map_err(|e| e.to_string())?;

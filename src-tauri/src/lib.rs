@@ -9,6 +9,7 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 use tauri_plugin_positioner::{Position, WindowExt};
 
 mod ocr;
+mod scheduler;
 mod settings;
 mod sqlite;
 mod translate;
@@ -24,6 +25,7 @@ pub fn run() {
             let win = app.get_webview_window("main").unwrap();
             let _ = win.as_ref().window().move_window(Position::RightCenter);
 
+            scheduler::init(app.handle())?;
             settings::settings_init(app.handle())?;
             sqlite::init(app.handle())?;
             ocr_init(app.handle())?;
@@ -43,7 +45,7 @@ pub fn run() {
             sqlite::decks::deck_add_pairs,
             sqlite::decks::deck_create,
             sqlite::decks::deck_delete,
-            sqlite::decks::deck_delete_card,
+            sqlite::decks::deck_remove_card,
             sqlite::decks::deck_edit_description,
             sqlite::decks::deck_add_card,
             sqlite::decks::deck_rearrange_cards,
