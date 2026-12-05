@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight } from "lucide-react"
+import { ArrowLeft, ArrowRight, Layers } from "lucide-react"
 import { ToolBar, ToolButton } from "../ToolBar"
 import { Deck } from "./Decks"
 import ListedCard from "./CardDisplay"
@@ -37,30 +37,45 @@ export default function DeckHome({
             </ToolBar>
             <div className="border-t border-white/20"/>
 
-            <section className="flex flex-col px-1">
-                <h1 className="font-bold text-2xl">{deck.title}</h1>
-                <p>{deck.description}</p>
-            </section>
+            <header className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/5 px-5 py-4 backdrop-blur-md">
+                <div className="flex items-start justify-between gap-3">
+                    <h1 className="text-white text-2xl font-bold tracking-tight">
+                        {deck.title}
+                    </h1>
+                    <span className="mt-1 flex shrink-0 items-center gap-1.5 rounded-full border border-cyan-300/30 bg-cyan-400/10 px-2.5 py-1 text-xs font-semibold tracking-wide text-cyan-100">
+                        <Layers className="size-3.5" />
+                        {cards.length} {cards.length === 1 ? "card" : "cards"}
+                    </span>
+                </div>
 
-                <section className="flex flex-col gap-2">
-                    <h2 className="px-1 font-semibold text-lg tracking-wide text-white">
-                        CARDS
-                    </h2>
-                    <div className="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] auto-rows-28 gap-2">
-                        {cards.map((card) => (
-                            <ListedCard key={card.id} card={card} />
-                        ))}
-                    </div>
-                </section>
-                {isLoading && (
-                    <p className="pt-8 text-center text-sm text-cyan-200/50">Loading…</p>
+                {deck.description && (
+                    <p className="relative text-sm leading-relaxed text-cyan-100/70">
+                        {deck.description}
+                    </p>
                 )}
-                {error && (
-                    <p className="pt-8 text-center text-sm text-rose-300/80">{error}</p>
-                )}
-                {!isLoading && !error && cards.length === 0 && (
-                    <p className="pt-8 text-center text-sm text-cyan-200/50">No cards yet...</p>
-                )}
+
+                <div className="h-px bg-linear-to-r from-cyan-300/40 via-white/10 to-transparent" />
+            </header>
+
+            <section className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-white/5 px-4 py-4 backdrop-blur-md">
+                <h2 className="px-1 font-semibold text-lg tracking-wide text-white">
+                    Cards
+                </h2>
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] auto-rows-28 gap-2">
+                    {cards.map((card) => (
+                        <ListedCard key={card.id} card={card} />
+                    ))}
+                </div>
+            </section>
+            {isLoading && (
+                <p className="pt-8 text-center text-sm text-cyan-200/50">Loading…</p>
+            )}
+            {error && (
+                <p className="pt-8 text-center text-sm text-rose-300/80">{error}</p>
+            )}
+            {!isLoading && !error && cards.length === 0 && (
+                <p className="pt-8 text-center text-sm text-cyan-200/50">No cards yet...</p>
+            )}
         </div>
     )
 }
