@@ -4,7 +4,7 @@ import Pairs from "./Pairs";
 import Decks from "./Deck/Decks";
 // import Decks from "./Decks";
 
-export type Tab = "pairs" | "decks" | "progress";
+export type Tab = "pairs" | "decks" | "progress" | "cards";
 
 export default function Main() {
   const [tab, setTab] = useState<Tab>("pairs");
@@ -19,6 +19,7 @@ export default function Main() {
 
         <Pairs visible={tab == "pairs"} />
         <Decks visible={tab == "decks"} />
+        {/* <Cards visible={tab == "cards"} /> */}
       </div>
     </main>
   );

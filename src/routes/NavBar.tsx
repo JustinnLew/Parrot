@@ -8,6 +8,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "pairs", label: "Pairs" },
   { id: "decks", label: "Decks" },
   { id: "progress", label: "Progress"},
+  { id: "cards", label: "Cards"}
 ];
 
 export default function NavBar({
