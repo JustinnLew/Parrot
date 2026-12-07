@@ -20,6 +20,8 @@ export function speak(text: string, lang: string, rate = 0.9) {
     voices.find((v) => v.lang === tag) ??
     voices.find((v) => v.lang.startsWith(tag.slice(0, 2))) ??
     null;
-  speechSynthesis.cancel();
-  speechSynthesis.speak(u);
+  setTimeout(() => {
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  }, 300)
 }
