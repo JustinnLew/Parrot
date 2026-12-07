@@ -1,8 +1,8 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Minus, X } from "lucide-react";
-import { Tab } from "./Main";
 import { Dispatch, SetStateAction } from "react";
 import { MotionConfig, motion } from "motion/react";
+import { Tab } from "@/routes/Main";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "pairs", label: "Pairs" },
