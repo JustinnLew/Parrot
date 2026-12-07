@@ -26,6 +26,7 @@ Currently English → Chinese, with more languages planned.
 - [ ] Knowledge-base extensions: follow-up sentences, similar words, phrases
 - [ ] Additional languages support
 - [ ] Progression tracking
+- [ ] Card variety
 
 [Tauri.app]: https://img.shields.io/badge/Tauri-24C8DB?style=for-the-badge&logo=tauri&logoColor=white
 [Tauri-url]: https://tauri.app/
