@@ -3,8 +3,8 @@ import { invoke } from "@tauri-apps/api/core"
 import DeckHome from "./DeckHome"
 import ReviewCard from "../Card/ReviewCard";
 import DeckDone from "./DeckDone";
-import { Card } from "../Card/types";
 import { Deck, DeckState } from "./types";
+import { DeckCard } from "../Card/types";
 
 export default function DeckPage({
     deck,
@@ -14,7 +14,7 @@ export default function DeckPage({
     onClose: () => void
 }) {
     const [state, setState] = useState<DeckState>("home");
-    const [cards, setCards] = useState<Card[]>([]);
+    const [cards, setCards] = useState<DeckCard[]>([]);
     const [isLoading, setIsLoading] = useState<boolean>(false);
     const [error, setError] = useState<string|null>(null);
     const [cardsIndex, setCardsIndex] = useState<number>(0);
@@ -23,7 +23,7 @@ export default function DeckPage({
         const getCards = async () => {
             setIsLoading(true);
             setError(null);
-            await invoke<Card[]>("deck_cards_list", {
+            await invoke<DeckCard[]>("deck_cards_list", {
                 deckId: deck.id
             })
             .then((c) => {setCards(c)})

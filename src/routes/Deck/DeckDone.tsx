@@ -1,5 +1,5 @@
 import { CheckCircle2, HomeIcon, RotateCcw } from "lucide-react"
-import { Deck } from "./Decks"
+import { Deck } from "./types"
 
 export default function DeckDone({
     deck,

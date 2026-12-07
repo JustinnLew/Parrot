@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 import { compactTime } from "@/helpers/time";
-import { Deck } from "./Decks";
+import { Deck } from "./types";
 
 export default function DeckCard({
   deck,
