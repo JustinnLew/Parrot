@@ -1,8 +1,13 @@
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{
+    Connection, OptionalExtension, ToSql, params,
+    types::{FromSql, FromSqlError, FromSqlResult, ToSqlOutput, ValueRef},
+};
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
 use crate::sqlite::Db;
+
+const PAGE_SIZE: i64 = 5;
 
 /// The kind-specific part of a card. Stored as JSON in `cards.data
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -19,6 +24,21 @@ pub enum CardData {
         front: String,
         back: String,
     },
+}
+
+impl FromSql for CardData {
+    fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
+        let s = value.as_str()?;
+        serde_json::from_str(s).map_err(|e| FromSqlError::Other(Box::new(e)))
+    }
+}
+
+impl ToSql for CardData {
+    fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
+        let s = serde_json::to_string(self)
+            .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
+        Ok(ToSqlOutput::from(s))
+    }
 }
 
 impl CardData {
@@ -55,11 +75,23 @@ impl CardData {
 }
 
 #[derive(Serialize)]
-pub struct Card {
+pub struct DeckCard {
     pub id: i64,
     pub deck_id: i64,
     pub position: i64,
     pub created_at: i64,
+    #[serde(flatten)]
+    pub data: CardData,
+}
+
+#[derive(Serialize)]
+pub struct Card {
+    pub id: i64,
+    pub created_at: i64,
+    pub due: i64,
+    pub reps: u32,
+    pub last_review: i64,
+    pub scheduled_days: f64,
     #[serde(flatten)]
     pub data: CardData,
 }
@@ -136,4 +168,36 @@ pub async fn card_edit(db: State<'_, Db>, card_id: i64, data: CardData) -> Resul
         return Err("Card not found, or its kind doesn't match the edit".into());
     }
     Ok(())
+}
+
+#[tauri::command]
+pub async fn card_list(db: State<'_, Db>, cursor: Option<i64>) -> Result<Vec<Card>, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    let mut stmt = conn
+        .prepare(
+            "SELECT c.id, c.data, c.created_at, cs.due, cs.reps, cs.last_review, cs.scheduled_days
+             FROM cards c JOIN card_states cs ON c.id = cs.card_id
+             WHERE (?1 IS NULL OR c.id < ?1)
+             ORDER BY c.id DESC
+             LIMIT ?2",
+        )
+        .map_err(|e| e.to_string())?;
+
+    let cards = stmt
+        .query_map(params![cursor, PAGE_SIZE], |r| {
+            Ok(Card {
+                id: r.get(0)?,
+                created_at: r.get(2)?,
+                data: r.get(1)?,
+                due: r.get(3)?,
+                reps: r.get(4)?,
+                last_review: r.get(5)?,
+                scheduled_days: r.get(6)?,
+            })
+        })
+        .map_err(|e| e.to_string())?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
+
+    Ok(cards)
 }

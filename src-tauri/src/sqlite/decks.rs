@@ -4,7 +4,7 @@ use tauri::State;
 
 use crate::sqlite::{
     Db,
-    cards::{Card, CardData, card_from_pair, insert_card},
+    cards::{CardData, DeckCard, card_from_pair, insert_card},
 };
 
 #[derive(Serialize)]
@@ -189,7 +189,7 @@ pub async fn deck_list(db: State<'_, Db>, cursor: Option<i64>) -> Result<Vec<Dec
 }
 
 #[tauri::command]
-pub async fn deck_cards_list(db: State<'_, Db>, deck_id: i64) -> Result<Vec<Card>, String> {
+pub async fn deck_cards_list(db: State<'_, Db>, deck_id: i64) -> Result<Vec<DeckCard>, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
     let mut stmt = conn
         .prepare(
@@ -197,33 +197,22 @@ pub async fn deck_cards_list(db: State<'_, Db>, deck_id: i64) -> Result<Vec<Card
              FROM card_decks cd
              JOIN cards c ON c.id = cd.card_id
              WHERE cd.deck_id = ?1
-             ORDER BY cd.position, c.id",
+             ORDER BY cd.position",
         )
         .map_err(|e| e.to_string())?;
     let rows = stmt
         .query_map(params![deck_id], |r| {
-            Ok((
-                r.get::<_, i64>(0)?,
-                r.get::<_, i64>(1)?,
-                r.get::<_, i64>(2)?,
-                r.get::<_, String>(3)?,
-            ))
+            Ok(DeckCard {
+                id: r.get::<_, i64>(0)?,
+                deck_id: deck_id,
+                position: r.get::<_, i64>(1)?,
+                created_at: r.get::<_, i64>(2)?,
+                data: r.get(3)?,
+            })
         })
         .map_err(|e| e.to_string())?
         .collect::<Result<Vec<_>, _>>()
         .map_err(|e| e.to_string())?;
 
-    rows.into_iter()
-        .map(|(id, position, created_at, payload)| {
-            let data = serde_json::from_str::<CardData>(&payload)
-                .map_err(|e| format!("Card {id} has unreadable data: {e}"))?;
-            Ok(Card {
-                id,
-                deck_id,
-                position,
-                created_at,
-                data,
-            })
-        })
-        .collect::<Result<Vec<Card>, String>>()
+    Ok(rows)
 }
