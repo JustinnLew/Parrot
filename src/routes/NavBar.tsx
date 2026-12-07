@@ -7,7 +7,7 @@ import { MotionConfig, motion } from "motion/react";
 const TABS: { id: Tab; label: string }[] = [
   { id: "pairs", label: "Pairs" },
   { id: "decks", label: "Decks" },
-  { id: "progress", label: "Progress"},
+  { id: "stats", label: "Stats"},
   { id: "cards", label: "Cards"}
 ];
 
@@ -37,7 +37,7 @@ export default function NavBar({
 
       {/* Tabs */}
       <MotionConfig reducedMotion="user">
-        <div role="tablist" className="flex gap-0.5 rounded-xl bg-black/20 p-0.5 ring-1 ring-white/10 mr-auto overflow-x-auto scrollbar-none">
+        <div role="tablist" className="scroll-glass flex gap-0.5 rounded-xl bg-black/20 ring-1 ring-white/10 mr-auto overflow-x-auto scrollbar-none">
           {TABS.map((t) => {
             const active = tab === t.id;
             return (
@@ -50,7 +50,7 @@ export default function NavBar({
                   setTab(t.id);
                   e.currentTarget.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
                 }}
-                className={`relative rounded-[10px] px-3 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-emerald-300/60 ${
+                className={`relative px-3 py-2 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-emerald-300/60 ${
                   active ? "font-semibold" : "text-cyan-200/70 hover:text-cyan-100"
                 }`}
               >

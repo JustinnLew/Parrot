@@ -4,7 +4,7 @@ import Pairs from "./Pairs";
 import Decks from "./Deck/Decks";
 // import Decks from "./Decks";
 
-export type Tab = "pairs" | "decks" | "progress" | "cards";
+export type Tab = "pairs" | "decks" | "stats" | "cards";
 
 export default function Main() {
   const [tab, setTab] = useState<Tab>("pairs");
