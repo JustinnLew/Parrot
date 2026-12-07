@@ -23,5 +23,5 @@ export function speak(text: string, lang: string, rate = 0.9) {
   setTimeout(() => {
     speechSynthesis.cancel();
     speechSynthesis.speak(u);
-  }, 300)
+  }, 150)
 }
