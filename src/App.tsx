@@ -1,7 +1,7 @@
 import "./App.css";
 import Main from "./routes/Main";
-import SnipOverlay from "./routes/SnipOverlay";
 import { createHashRouter, RouterProvider } from "react-router";
+import SnipOverlay from "./routes/Snip/SnipOverlay";
 
 const router = createHashRouter([
   { path: "/", element: <Main /> },

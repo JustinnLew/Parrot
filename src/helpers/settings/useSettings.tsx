@@ -1,5 +1,5 @@
 import {
-  createContext, useCallback, useContext, useEffect, useMemo, useState,
+  createContext, use, useCallback, useEffect, useMemo, useState,
   type ReactNode,
 } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -34,11 +34,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     [settings, setSourceLang, setTargetLang]
   );
 
-  return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
+  return <SettingsContext value={value}>{children}</SettingsContext>;
 }
 
 export function useSettings() {
-  const ctx = useContext(SettingsContext);
+  const ctx = use(SettingsContext);
   if (!ctx) throw new Error("useSettings must be used inside <SettingsProvider>");
   return ctx;
 }

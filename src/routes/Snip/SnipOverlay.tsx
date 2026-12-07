@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
-import { SelectionBox } from "./Snip/SelectionBox";
 import { listen } from "@tauri-apps/api/event";
+import { SelectionBox } from "./SelectionBox";
 
 type Pt = [number, number];
 type TextCapture = { boundingBox: [Pt, Pt, Pt, Pt]; text: string };
@@ -131,7 +131,7 @@ export default function SnipOverlay() {
 
           return (
             <div
-              key={i}
+              key={`${t.boundingBox.flat().join(",")}-${t.text}`}
               className="
                 absolute flex cursor-pointer items-center overflow-hidden
                 rounded-sm border px-0.5 text-white"

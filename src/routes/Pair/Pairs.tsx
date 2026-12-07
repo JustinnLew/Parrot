@@ -38,9 +38,9 @@ function useReadingsVisible() {
 export default function Pairs({ visible }: { visible: boolean }) {
       const [showReadings, setShowReadings] = useReadingsVisible();
       const [multiSelect, setMultiSelect] = useState<boolean>(false);
-      const [checked, setChecked] = useState<Set<number>>(new Set());
+      const [checked, setChecked] = useState<Set<number>>(() => new Set());
       const [addOpen, setAddOpen] = useState(false);
-      const liveIds = useRef<Set<number>>(new Set());
+      const liveIdsRef = useRef<Set<number>>(new Set());
 
       const [, tick] = useReducer((n: number) => n + 1, 0);
       useEffect(() => {
@@ -57,11 +57,11 @@ export default function Pairs({ visible }: { visible: boolean }) {
 
       useEffect(() => {
         const unlisten = listen<TranslationPair[]>("translations-added", (e) => {
-          e.payload.forEach((p) => liveIds.current.add(p.id));
+          e.payload.forEach((p) => liveIdsRef.current.add(p.id));
           list.prepend(e.payload);
         });
         return () => { unlisten.then((fn) => fn()); };
-      }, [list.prepend]);
+      }, [list, list.prepend]);
 
       /* ---------- delete ---------- */
 
@@ -73,7 +73,7 @@ export default function Pairs({ visible }: { visible: boolean }) {
         } catch (e) {
           console.error("Failed to delete pair", e);
         }
-      }, [list.remove]);
+      }, [list]);
 
       /* ---------- multi-select ---------- */
 
@@ -130,7 +130,7 @@ export default function Pairs({ visible }: { visible: boolean }) {
             emptyMessage="No translations yet..."
             getItemProps={(pair) => ({
               className: multiSelect ? "cursor-pointer" : undefined,
-              initial: liveIds.current.has(pair.id)
+              initial: liveIdsRef.current.has(pair.id)
                 ? { opacity: 0, y: -16, scale: 0.96 }
                 : { opacity: 0 },
                 onClick: (e) => {

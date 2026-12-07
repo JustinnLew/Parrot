@@ -1,8 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Card } from "./DeckPage";
+import { useState, type ReactNode } from "react";
 import { getReadingProvider } from "@/helpers/readings";
 import { speak } from "@/helpers/tts/webSpeech";
 import { Eye, EyeOff, Play } from "lucide-react";
+import { Card } from "../Card/types";
 
 type Variant = "compact" | "review";
 
@@ -73,10 +73,6 @@ function FlipCard({
 }) {
   const [flipped, setFlipped] = useState(false);
 
-  useEffect(() => {
-    setFlipped(false);
-  }, [front])
-
   return (
     <button
       type="button"
@@ -122,10 +118,11 @@ export default function CardDisplay({
   const review = variant === "review";
    switch (card.kind) {
     case "translation": {
-      const [main, ..._] = card.translations;
+      const main = card.translations[0];
 
       return (
         <FlipCard
+          key={card.id}
           meta={`${card.source_lang} → ${card.target_lang}`}
           front={
             <Side

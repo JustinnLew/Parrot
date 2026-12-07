@@ -101,10 +101,10 @@ export default function TranslationCard({
             >
               <div className="min-h-0 overflow-hidden">
                 <ul className="space-y-2 border-t border-white/10 bg-cyan-400/5 px-4 py-2.5">
-                  {alternatives.map((alt, i) => {
+                  {alternatives.map((alt) => {
                     const altReading = showReadings ? provider?.annotate(alt) : undefined;
                     return (
-                        <div key={`${i}:${alt}`} className="flex justify-between">
+                        <div key={`${alt}`} className="flex justify-between">
                             <li>
                                 <p className="text-sm leading-snug text-white/90">{alt}</p>
                                 {altReading && (

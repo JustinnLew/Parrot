@@ -21,6 +21,8 @@ export default function DeckPage({
 
     useEffect(() => {
         const getCards = async () => {
+            setIsLoading(true);
+            setError(null);
             await invoke<Card[]>("deck_cards_list", {
                 deckId: deck.id
             })
@@ -28,8 +30,6 @@ export default function DeckPage({
             .catch((e) => setError(e));
             setIsLoading(false);
         }
-        setIsLoading(true);
-        setError(null);
         getCards();
 
     }, [deck.id])

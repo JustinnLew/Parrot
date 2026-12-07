@@ -10,8 +10,8 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import SearchBar from "@/components/SearchBar";
-import type { Deck } from "@/routes/Deck/Decks";
 import DeckCard from "@/routes/Deck/DeckCard";
+import { Deck } from "@/routes/Deck/types";
 
 export default function AddToDeckModal({
     open,
@@ -33,8 +33,9 @@ export default function AddToDeckModal({
     useEffect(() => {
         if (!open) return;
         let cancelled = false;
-        setLoading(true);
-        invoke<Deck[]>("deck_list")
+        const run = async () => {
+            setLoading(true);
+            invoke<Deck[]>("deck_list")
             .then((list) => {
                 if (!cancelled) setDecks(list);
             })
@@ -42,6 +43,9 @@ export default function AddToDeckModal({
             .finally(() => {
                 if (!cancelled) setLoading(false);
             });
+        }
+
+        run();
         return () => {
             cancelled = true;
         };
