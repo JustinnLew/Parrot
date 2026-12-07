@@ -1,9 +1,9 @@
 import { useId, useState } from "react";
 import { ChevronDown, Play, X } from "lucide-react";
-import { getReadingProvider } from "../helpers/readings";
-import { speak } from "../helpers/tts/webSpeech";
-import { TranslationPair } from "./Pairs";
+import { getReadingProvider } from "../../helpers/readings";
+import { speak } from "../../helpers/tts/webSpeech";
 import { compactTime } from "@/helpers/time";
+import { TranslationPair } from "./types";
 
 export default function TranslationCard({
   pair,

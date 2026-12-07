@@ -1,8 +1,8 @@
 import { useState } from "react";
-import NavBar from "./NavBar";
-import Pairs from "./Pairs";
 import Decks from "./Deck/Decks";
-// import Decks from "./Decks";
+import Cards from "./Card/Cards";
+import NavBar from "@/components/NavBar";
+import Pairs from "./Pair/Pairs";
 
 export type Tab = "pairs" | "decks" | "stats" | "cards";
 
@@ -19,7 +19,7 @@ export default function Main() {
 
         <Pairs visible={tab == "pairs"} />
         <Decks visible={tab == "decks"} />
-        {/* <Cards visible={tab == "cards"} /> */}
+        <Cards visible={tab == "cards"} />
       </div>
     </main>
   );

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { ToolBar, ToolButton } from "../ToolBar";
+import { ToolBar, ToolButton } from "../../components/ToolBar";
 import { Plus } from "lucide-react";
 import NewDeckModal from "@/components/modals/NewDeckModal";
 import { invoke } from "@tauri-apps/api/core";
@@ -7,13 +7,7 @@ import SearchBar from "@/components/SearchBar";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import DeckCard from "./DeckCard";
 import DeckPage from "./DeckPage";
-
-export type Deck = {
-    id: number;
-    title: string;
-    created_at: number;
-    description: string;
-};
+import { Deck } from "./types";
 
 export default function Decks({ visible }: { visible: boolean }) {
     const [decks, setDecks] = useState<Deck[]>([]);

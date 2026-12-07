@@ -1,29 +1,10 @@
-import { Deck } from "./Decks"
 import { useEffect, useState } from "react"
 import { invoke } from "@tauri-apps/api/core"
 import DeckHome from "./DeckHome"
-import ReviewCard from "./ReviewCard";
+import ReviewCard from "../Card/ReviewCard";
 import DeckDone from "./DeckDone";
-
-type CardData =
-    | {
-          kind: "translation";
-          source_text: string;
-          source_lang: string;
-          target_lang: string;
-          translations: string[];
-          note: string | null;
-      }
-    | { kind: "custom"; front: string; back: string };
-
-export type Card = {
-    id: number;
-    deck_id: number;
-    position: number;
-    created_at: number;
-} & CardData;
-
-export type DeckState = "home" | "review" | "done"
+import { Card } from "../Card/types";
+import { Deck, DeckState } from "./types";
 
 export default function DeckPage({
     deck,

@@ -1,9 +1,9 @@
 import { ArrowLeft, ArrowRight, Layers } from "lucide-react"
-import { ToolBar, ToolButton } from "../ToolBar"
-import { Deck } from "./Decks"
+import { ToolBar, ToolButton } from "../../components/ToolBar"
 import ListedCard from "./CardDisplay"
-import { Card, DeckState } from "./DeckPage"
 import { Dispatch, SetStateAction } from "react"
+import { Card } from "../Card/types"
+import { Deck, DeckState } from "./types"
 
 export default function DeckHome({
     deck,

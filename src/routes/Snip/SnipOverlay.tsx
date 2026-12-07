@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
-import { SelectionBox } from "./SelectionBox";
+import { SelectionBox } from "./Snip/SelectionBox";
 import { listen } from "@tauri-apps/api/event";
 
 type Pt = [number, number];

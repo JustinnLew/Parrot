@@ -1,8 +1,8 @@
-import { Card } from "./DeckPage";
 import { ArrowBigRight, HomeIcon } from "lucide-react";
-import { ToolBar, ToolButton } from "../ToolBar";
-import CardDisplay from "./CardDisplay";
+import { ToolBar, ToolButton } from "../../components/ToolBar";
+import CardDisplay from "../Deck/CardDisplay";
 import { invoke } from "@tauri-apps/api/core";
+import { Card } from "./types";
 
 const RATINGS = [
 {

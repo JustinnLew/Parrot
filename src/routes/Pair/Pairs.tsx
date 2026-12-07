@@ -1,24 +1,15 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { ToolBar , ToolButton } from "./ToolBar";
-import TranslationCard from "./TranslationCard";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import SearchBar from "../components/SearchBar";
-import SelectionBar from "../components/SelectionBar";
 import AddToDeckModal from "@/components/modals/AddToDeckModal";
 import { LanguagePicker } from "@/components/language/LanguagePicker";
 import { Eye, EyeOff, Square, SquareCheck } from "lucide-react";
-
-export type TranslationPair = {
-  id: number;
-  created_at: number;
-  note: string | null;
-  source_text: string;
-  source_lang: string;
-  target_lang: string;
-  translations: string[];
-};
+import { TranslationPair } from "./types";
+import { ToolBar, ToolButton } from "@/components/ToolBar";
+import SearchBar from "@/components/SearchBar";
+import TranslationCard from "./TranslationCard";
+import SelectionBar from "@/components/SelectionBar";
 
 const READINGS_KEY = "parrot:readings-visible";
 
