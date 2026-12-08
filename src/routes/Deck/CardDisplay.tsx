@@ -32,20 +32,18 @@ function Side({
     <span className="my-auto flex flex-col gap-1">
       <div className={`absolute top-3 right-3 flex gap-3 ${large ? "" : "hidden"}`}>
         <button
-          className="cursor-pointer text-cyan-200/70 transition-all hover:scale-110 hover:text-cyan-100"
-          onClick={(e) => {
-            setShowReadings(!showReadings);
-            e.stopPropagation();
-          }}
+          type="button"
+          aria-label={showReadings ? "Hide readings" : "Show readings"}
+          className="..."
+          onClick={(e) => { setShowReadings(!showReadings); e.stopPropagation(); }}
         >
           {showReadings ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
         </button>
         <button
-          className="cursor-pointer text-cyan-200/70 transition-all hover:scale-110 hover:text-cyan-100"
-          onClick={(e) => {
-            speak(text, lang);
-            e.stopPropagation();
-          }}
+          type="button"
+          aria-label="Play pronunciation"
+          className="..."
+          onClick={(e) => { speak(text, lang); e.stopPropagation(); }}
         >
           <Play className="size-4" />
         </button>
@@ -74,9 +72,18 @@ function FlipCard({
   const [flipped, setFlipped] = useState(false);
 
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
+      aria-pressed={flipped}
       onClick={() => setFlipped((f) => !f)}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          setFlipped((f) => !f);
+        }
+      }}
       title={flipped ? "Show front" : "Show answer"}
       className="group h-full w-full cursor-pointer rounded-2xl perspective-midrange focus-visible:outline-2 focus-visible:outline-cyan-300/60"
     >
@@ -104,7 +111,7 @@ function FlipCard({
           </span>
         </span>
       </span>
-    </button>
+    </div>
   );
 }
 
