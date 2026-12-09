@@ -11,8 +11,6 @@ type CardData =
 
 export type DeckCard = {
     id: number;
-    deck_id: number;
-    position: number;
     created_at: number;
 } & CardData;
 
