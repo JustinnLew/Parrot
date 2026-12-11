@@ -3,8 +3,7 @@ use serde::Serialize;
 use tauri::State;
 
 use crate::sqlite::{
-    Db,
-    cards::{CardData, DeckCard, card_from_pair, insert_card},
+    Db, cards::{Card, CardData, card_from_pair, insert_card},
 };
 
 #[derive(Serialize)]
@@ -189,25 +188,30 @@ pub async fn deck_list(db: State<'_, Db>, cursor: Option<i64>) -> Result<Vec<Dec
 }
 
 #[tauri::command]
-pub async fn deck_cards_list(db: State<'_, Db>, deck_id: i64) -> Result<Vec<DeckCard>, String> {
+pub async fn deck_cards_list(db: State<'_, Db>, deck_id: i64) -> Result<Vec<Card>, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
     let mut stmt = conn
         .prepare(
-            "SELECT c.id, cd.position, c.created_at, c.data
-             FROM card_decks cd
-             JOIN cards c ON c.id = cd.card_id
-             WHERE cd.deck_id = ?1
-             ORDER BY cd.position",
+            "SELECT c.id, c.data, c.created_at,
+                s.due, s.reps, s.last_review, s.scheduled_days,
+                cd.position
+            FROM card_decks cd
+            JOIN cards c       ON c.id = cd.card_id
+            JOIN card_states s ON s.card_id = c.id
+            WHERE cd.deck_id = ?1
+            ORDER BY cd.position",
         )
         .map_err(|e| e.to_string())?;
     let rows = stmt
         .query_map(params![deck_id], |r| {
-            Ok(DeckCard {
+            Ok(Card {
                 id: r.get::<_, i64>(0)?,
-                deck_id: deck_id,
-                position: r.get::<_, i64>(1)?,
-                created_at: r.get::<_, i64>(2)?,
-                data: r.get(3)?,
+                data: r.get(2)?,
+                created_at: r.get::<_, i64>(3)?,
+                due: r.get(4)?,
+                reps: r.get(5)?,
+                last_review: r.get(6)?,
+                scheduled_days: r.get(7)?,
             })
         })
         .map_err(|e| e.to_string())?

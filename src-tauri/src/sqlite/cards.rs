@@ -75,16 +75,6 @@ impl CardData {
 }
 
 #[derive(Serialize)]
-pub struct DeckCard {
-    pub id: i64,
-    pub deck_id: i64,
-    pub position: i64,
-    pub created_at: i64,
-    #[serde(flatten)]
-    pub data: CardData,
-}
-
-#[derive(Serialize)]
 pub struct Card {
     pub id: i64,
     pub created_at: i64,
