@@ -64,6 +64,6 @@ pub fn submit_rating(
 
     tx.commit()
         .map_err(|e| e.to_string())
-        .map_err(|e| e.to_string());
+        .map_err(|e| e.to_string()).map_err(|e| e.to_string());
     get_card(&conn, card_id)
 }
