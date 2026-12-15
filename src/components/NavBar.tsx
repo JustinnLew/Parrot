@@ -7,7 +7,6 @@ import { Tab } from "@/routes/Main";
 const TABS: { id: Tab; label: string }[] = [
   { id: "pairs", label: "Pairs" },
   { id: "decks", label: "Decks" },
-  { id: "stats", label: "Stats"},
   { id: "cards", label: "Cards"}
 ];
 
