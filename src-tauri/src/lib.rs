@@ -53,6 +53,7 @@ pub fn run() {
             sqlite::decks::deck_cards_list,
             sqlite::cards::card_edit,
             sqlite::cards::card_list,
+            sqlite::cards::card_delete,
             settings::settings_set_source_lang,
             settings::settings_set_target_lang,
             settings::settings_get,

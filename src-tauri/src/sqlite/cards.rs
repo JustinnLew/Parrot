@@ -207,3 +207,16 @@ pub async fn card_list(db: State<'_, Db>, cursor: Option<i64>) -> Result<Vec<Car
 
     Ok(cards)
 }
+
+#[tauri::command]
+pub async fn card_delete(db: State<'_, Db>, card_id: i64) -> Result<(), String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    let deleted = conn
+        .execute("DELETE FROM cards WHERE id = ?1", params![card_id])
+        .map_err(|e| e.to_string())?;
+
+    if deleted == 0 {
+        return Err(format!("Card {card_id} not found"));
+    }
+    Ok(())
+}
