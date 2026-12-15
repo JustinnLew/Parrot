@@ -90,6 +90,13 @@ pub const CARD_SELECT: &str = "SELECT c.id, c.data, c.created_at,
         cs.due, cs.reps, cs.last_review, cs.scheduled_days
      FROM cards c JOIN card_states cs ON cs.card_id = c.id";
 
+//  pub const CARD_SELECT: &str = "SELECT c.id, c.data, c.created_at,
+//     COALESCE(cs.due, c.created_at)  AS due,
+//     COALESCE(cs.reps, 0)            AS reps,
+//     COALESCE(cs.last_review, 0)     AS last_review,
+//     COALESCE(cs.scheduled_days, 0)  AS scheduled_days
+//  FROM cards c LEFT JOIN card_states cs ON cs.card_id = c.id";
+
 pub fn row_to_card(r: &Row<'_>) -> rusqlite::Result<Card> {
     Ok(Card {
         id: r.get("id")?,
@@ -229,4 +236,11 @@ pub async fn card_delete(db: State<'_, Db>, card_ids: Vec<i64>) -> Result<(), St
 }
 
 // #[tauri::command]
-// pub async fn
+// pub async fn card_create(db: State<'_, Db>, data: CardData) -> Result<Card, String> {
+//     let mut conn = db.0.lock().map_err(|e| e.to_string())?;
+//     let tx = conn.transaction().map_err(|e| e.to_string())?;
+//     // let card_id = insert_card_row(&tx, &data)?;
+//     // let card = get_card(&tx, card_id)?; // read before commit, same connection
+//     tx.commit().map_err(|e| e.to_string())?;
+//     Ok(card)
+// }
