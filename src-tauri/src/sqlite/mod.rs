@@ -58,7 +58,7 @@ pub fn init(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             stability_fast  REAL NOT NULL,
             difficulty      REAL NOT NULL,
             due             INTEGER NOT NULL,
-            scheduled_days  INTEGER NOT NULL,
+            scheduled_days  REAL NOT NULL,
             reps            INTEGER NOT NULL DEFAULT 0,
             last_review     INTEGER NOT NULL
         );
