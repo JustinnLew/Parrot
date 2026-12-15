@@ -235,12 +235,20 @@ pub async fn card_delete(db: State<'_, Db>, card_ids: Vec<i64>) -> Result<(), St
     tx.commit().map_err(|e| e.to_string())
 }
 
-// #[tauri::command]
-// pub async fn card_create(db: State<'_, Db>, data: CardData) -> Result<Card, String> {
-//     let mut conn = db.0.lock().map_err(|e| e.to_string())?;
-//     let tx = conn.transaction().map_err(|e| e.to_string())?;
-//     // let card_id = insert_card_row(&tx, &data)?;
-//     // let card = get_card(&tx, card_id)?; // read before commit, same connection
-//     tx.commit().map_err(|e| e.to_string())?;
-//     Ok(card)
-// }
+#[tauri::command]
+pub async fn card_create(db: State<'_, Db>, data: CardData) -> Result<Card, String> {
+    data.validate()?;
+    let mut conn = db.0.lock().map_err(|e| e.to_string())?;
+    let tx = conn.transaction().map_err(|e| e.to_string())?;
+
+    tx.execute(
+        "INSERT INTO cards (data, created_at) VALUES (?1, unixepoch())",
+        params![data],
+    )
+    .map_err(|e| e.to_string())?;
+    let card_id = tx.last_insert_rowid();
+
+    let card = get_card(&tx, card_id)?;
+    tx.commit().map_err(|e| e.to_string())?;
+    Ok(card)
+}

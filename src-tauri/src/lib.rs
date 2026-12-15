@@ -54,6 +54,7 @@ pub fn run() {
             sqlite::cards::card_edit,
             sqlite::cards::card_list,
             sqlite::cards::card_delete,
+            sqlite::cards::card_create,
             settings::settings_set_source_lang,
             settings::settings_set_target_lang,
             settings::settings_get,
