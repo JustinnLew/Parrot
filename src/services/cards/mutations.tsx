@@ -1,0 +1,16 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { invoke } from "@tauri-apps/api/core";
+import type { Card } from "./types";
+import { cardsQuery } from "./useCardList";
+
+export function useSubmitRating() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ cardId, rating }: { cardId: number; rating: string }) =>
+      invoke<Card>("submit_rating", { cardId, rating }),
+    onSuccess: (updated) => {
+      cardsQuery.update(qc, updated.id, () => updated);
+    },
+  });
+}

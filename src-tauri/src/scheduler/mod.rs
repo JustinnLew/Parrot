@@ -1,6 +1,5 @@
 use crate::sqlite::{
-    Db,
-    fsrs::{CardState, get_card_state, update_card_state},
+    Db, cards::{Card, get_card}, fsrs::{CardState, get_card_state, update_card_state},
 };
 use chrono::Utc;
 use fsrs::FSRS;
@@ -32,7 +31,7 @@ pub fn submit_rating(
     scheduler: State<'_, FSRS>,
     card_id: i64,
     rating: Rating,
-) -> Result<(), String> {
+) -> Result<Card, String> {
     let mut conn = db.0.lock().map_err(|e| e.to_string())?;
     let tx = conn.transaction().map_err(|e| e.to_string())?;
     let (memory, days_elapsed) = get_card_state(&tx, card_id)?;
@@ -61,5 +60,6 @@ pub fn submit_rating(
 
     update_card_state(&tx, card_id, new_card_state)?;
 
-    tx.commit().map_err(|e| e.to_string())
+    tx.commit().map_err(|e| e.to_string());
+    get_card(&conn, card_id)
 }

@@ -1,9 +1,10 @@
 use rusqlite::params;
 use serde::Serialize;
 use tauri::State;
+use crate::sqlite::cards::CARD_SELECT;
 
 use crate::sqlite::{
-    Db, cards::{Card, CardData, card_from_pair, insert_card},
+    Db, cards::{Card, CardData, card_from_pair, insert_card, row_to_card},
 };
 
 #[derive(Serialize)]
@@ -191,29 +192,16 @@ pub async fn deck_list(db: State<'_, Db>, cursor: Option<i64>) -> Result<Vec<Dec
 pub async fn deck_cards_list(db: State<'_, Db>, deck_id: i64) -> Result<Vec<Card>, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
     let mut stmt = conn
-        .prepare(
-            "SELECT c.id, c.data, c.created_at,
-                s.due, s.reps, s.last_review, s.scheduled_days,
-                cd.position
-            FROM card_decks cd
-            JOIN cards c       ON c.id = cd.card_id
-            JOIN card_states s ON s.card_id = c.id
-            WHERE cd.deck_id = ?1
-            ORDER BY cd.position",
-        )
-        .map_err(|e| e.to_string())?;
-            let rows = stmt
-                .query_map(params![deck_id], |r| {
-                    Ok(Card {
-            id: r.get("id")?,
-            data: r.get("data")?,
-            created_at: r.get("created_at")?,
-            due: r.get("due")?,
-            reps: r.get("reps")?,
-            last_review: r.get("last_review")?,
-            scheduled_days: r.get("scheduled_days")?,
-        })
-        })
+    .prepare(&format!(
+        "{CARD_SELECT}
+         JOIN card_decks cd ON cd.card_id = c.id
+         WHERE cd.deck_id = ?1
+         ORDER BY cd.position"
+    ))
+    .map_err(|e| e.to_string())?;
+
+    let rows = stmt
+        .query_map(params![deck_id], row_to_card)
         .map_err(|e| e.to_string())?
         .collect::<Result<Vec<_>, _>>()
         .map_err(|e| e.to_string())?;

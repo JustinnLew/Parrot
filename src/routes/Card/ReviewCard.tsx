@@ -1,8 +1,8 @@
 import { ArrowBigLeft, ArrowBigRight, HomeIcon } from "lucide-react";
 import { ToolBar, ToolButton } from "../../components/ToolBar";
 import CardDisplay from "../Deck/CardDisplay";
-import { invoke } from "@tauri-apps/api/core";
 import { Card } from "@/services/cards/types";
+import { useSubmitRating } from "@/services/cards/mutations";
 
 const RATINGS = [
 {
@@ -34,11 +34,13 @@ export default function ReviewCard({
     returnHome?: () => void
     previousCard?: () => void
 }) {
+    const submit = useSubmitRating();
 
     const rate = (rating: string) => {
-        invoke("submit_rating", { cardId: card.id, rating })
-            .then(nextCard)
-            .catch(console.error);
+        submit.mutate(
+            { cardId: card.id, rating },
+            { onSuccess: () => (nextCard ?? returnHome)?.() },
+        );
     };
 
     return (

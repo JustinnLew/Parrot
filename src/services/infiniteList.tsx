@@ -61,7 +61,22 @@ export function createInfiniteQuery<T extends WithId>({
       return { pages, pageParams };
     });
 
-  return { all, infinite, prepend, remove };
+  const update = (qc: QueryClient, id: number, fn: (item: T) => T) =>
+    qc.setQueryData<Data>(infinite().queryKey, (old) => {
+      if (!old) return old;
+      let changed = false;
+      const pages = old.pages.map((page) => {
+        const i = page.findIndex((x) => x.id === id);
+        if (i === -1) return page; // untouched pages keep their identity
+        changed = true;
+        const next = page.slice();
+        next[i] = fn(page[i]);
+        return next;
+      });
+      return changed ? { ...old, pages } : old;
+    });
+
+  return { all, infinite, prepend, remove, update };
 }
 
 export type PagedQuery<T extends WithId> = ReturnType<typeof createInfiniteQuery<T>>;
