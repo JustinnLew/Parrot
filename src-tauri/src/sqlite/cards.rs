@@ -175,14 +175,14 @@ pub async fn card_list(db: State<'_, Db>, cursor: Option<i64>) -> Result<Vec<Car
 
     let cards = stmt
         .query_map(params![cursor, PAGE_SIZE], |r| {
-            Ok(Card {
-                id: r.get(0)?,
-                created_at: r.get(2)?,
-                data: r.get(1)?,
-                due: r.get(3)?,
-                reps: r.get(4)?,
-                last_review: r.get(5)?,
-                scheduled_days: r.get(6)?,
+           Ok(Card {
+                id: r.get("id")?,
+                data: r.get("data")?,
+                created_at: r.get("created_at")?,
+                due: r.get("due")?,
+                reps: r.get("reps")?,
+                last_review: r.get("last_review")?,
+                scheduled_days: r.get("scheduled_days")?,
             })
         })
         .map_err(|e| e.to_string())?

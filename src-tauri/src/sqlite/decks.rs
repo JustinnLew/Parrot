@@ -202,17 +202,17 @@ pub async fn deck_cards_list(db: State<'_, Db>, deck_id: i64) -> Result<Vec<Card
             ORDER BY cd.position",
         )
         .map_err(|e| e.to_string())?;
-    let rows = stmt
-        .query_map(params![deck_id], |r| {
-            Ok(Card {
-                id: r.get::<_, i64>(0)?,
-                data: r.get(2)?,
-                created_at: r.get::<_, i64>(3)?,
-                due: r.get(4)?,
-                reps: r.get(5)?,
-                last_review: r.get(6)?,
-                scheduled_days: r.get(7)?,
-            })
+            let rows = stmt
+                .query_map(params![deck_id], |r| {
+                    Ok(Card {
+            id: r.get("id")?,
+            data: r.get("data")?,
+            created_at: r.get("created_at")?,
+            due: r.get("due")?,
+            reps: r.get("reps")?,
+            last_review: r.get("last_review")?,
+            scheduled_days: r.get("scheduled_days")?,
+        })
         })
         .map_err(|e| e.to_string())?
         .collect::<Result<Vec<_>, _>>()
