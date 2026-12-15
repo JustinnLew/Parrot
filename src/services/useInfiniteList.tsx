@@ -5,9 +5,7 @@ import { Cursor, PagedQuery } from "./infiniteList";
 type WithId = { id: number };
 
 const HIGHLIGHT = ["ring-2", "ring-highlight"];
-const EMPTY: never[] = [];
 
-// Module-level so `select` keeps a stable identity across renders
 function flattenUnique<T extends WithId>(data: InfiniteData<T[], Cursor>): T[] {
   const seen = new Set<number>();
   return data.pages.flat().filter((i) => {
@@ -28,7 +26,7 @@ export function useInfiniteList<T extends WithId>(
   const { data, hasNextPage, isFetchingNextPage, fetchNextPage, ...query } =
     useInfiniteQuery({ ...paged.infinite(), select: flattenUnique<T> });
 
-  const items = data ?? (EMPTY as T[]);
+  const items = data || [];
 
   useEffect(() => {
     const root = scrollRef.current;
