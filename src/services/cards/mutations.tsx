@@ -33,7 +33,10 @@ export function useCardCreate() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: () => 
-      invoke<Card>("card_create"),
+    mutationFn: (data) =>
+      invoke<Card>("card_create", { data }),
+    onSuccess: (card) => {
+      cardsQuery.prepend(qc, [card])
+    }
   })
 }
