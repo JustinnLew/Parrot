@@ -62,6 +62,6 @@ pub fn submit_rating(
 
     update_card_state(&tx, card_id, new_card_state)?;
 
-    tx.commit().map_err(|e| e.to_string());
+    let _ = tx.commit().map_err(|e| e.to_string());
     get_card(&conn, card_id)
 }
