@@ -71,9 +71,7 @@ pub async fn delete_translation_pairs(db: State<'_, Db>, pair_ids: Vec<i64>) -> 
         }
     }
 
-    tx.commit().map_err(|e| e.to_string())?;
-
-    Ok(())
+    tx.commit().map_err(|e| e.to_string())
 }
 
 fn row_to_stored_pair(row: &Row) -> rusqlite::Result<StoredPair> {

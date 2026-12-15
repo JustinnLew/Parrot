@@ -47,9 +47,11 @@ const dueText: Record<Tone, string> = {
 export default function CardSummary({
   card,
   onSelect,
+  className,
 }: {
   card: Card;
   onSelect: (card: Card) => void;
+  className: string
 }) {
   const [now] = useState(() => Math.floor(Date.now() / 1000));
   const status = dueStatus(card, now);
@@ -58,15 +60,15 @@ export default function CardSummary({
     card.kind === "translation" ? `${card.source_lang} → ${card.target_lang}` : "Custom";
   const front = card.kind === "translation" ? card.source_text : card.front;
 
-  const className =
-    "group block w-full rounded-xl border border-white/10 bg-white/6 px-3 py-2 text-left " +
-    "transition-colors hover:border-white/30";
+  const style =
+    "group block w-full rounded-xl border-2 bg-white/6 px-3 py-2 text-left " +
+    "transition-colors";
 
   return (
     <button
       type="button"
       onClick={() => onSelect(card)}
-      className={`${className} cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-300/60`}
+      className={`${style} ${className} cursor-pointer`}
     >
       <>
       <span className="flex items-center gap-3">

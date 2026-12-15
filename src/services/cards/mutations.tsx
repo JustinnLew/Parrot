@@ -14,3 +14,26 @@ export function useSubmitRating() {
     },
   });
 }
+
+export function useCardDelete() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: ( cardIds : number[] ) =>
+      invoke<void>("card_delete", { cardIds }),
+    onSuccess: (_, variables) => {
+      variables.forEach((id) => {
+        cardsQuery.remove(qc, id)
+      })
+    }
+  })
+}
+
+export function useCardCreate() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => 
+      invoke<Card>("card_create"),
+  })
+}
