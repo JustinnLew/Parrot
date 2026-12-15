@@ -43,6 +43,15 @@ export default function DeckPage({
         }
     }
 
+    const previousCard = () => {
+        if (cardsIndex === 0) {
+            setState("home");
+            setCardsIndex(0);
+        } else {
+            setCardsIndex(cardsIndex - 1)
+        }
+    }
+
     switch (state) {
         case "home":
             return <DeckHome
@@ -50,10 +59,14 @@ export default function DeckPage({
             onClose={onClose} setState={setState}
             isLoading={isLoading} error={error}/>
         case "review":
-            return <ReviewCard card={cards[cardsIndex]} nextCard={nextCard} returnHome={() => {
-                setState("home");
-                setCardsIndex(0);
-            }}/>
+            return <ReviewCard card={cards[cardsIndex]}
+                nextCard={nextCard}
+                returnHome={() => {
+                    setState("home");
+                    setCardsIndex(0);
+                }}
+                previousCard={previousCard}
+            />
         case "done":
             return (
                 <DeckDone

@@ -24,10 +24,10 @@ export default function Cards({ visible }: { visible: boolean }) {
     }
 
     return (
-        <>
+        <div className={`flex min-h-0 flex-1 flex-col ${visible ? "" : "hidden"}`}>
             {selected ?
-                <ReviewCard card={selected} nextCard={() => {}} returnHome={() => setSelected(null)} /> :
-                <div className={`flex min-h-0 flex-1 flex-col ${visible ? "" : "hidden"}`}>
+                <ReviewCard card={selected} returnHome={() => setSelected(null)} /> :
+                <div className={`flex min-h-0 flex-1 flex-col`}>
                     <ToolBar className="flex flex-wrap px-4 gap-2 pb-2 pt-1">
                         <ToolButton
                             icon={Plus}
@@ -54,6 +54,6 @@ export default function Cards({ visible }: { visible: boolean }) {
                         />
                 </div>
             }
-        </>
+        </div>
     )
 }

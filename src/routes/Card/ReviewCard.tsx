@@ -1,4 +1,4 @@
-import { ArrowBigRight, HomeIcon } from "lucide-react";
+import { ArrowBigLeft, ArrowBigRight, HomeIcon } from "lucide-react";
 import { ToolBar, ToolButton } from "../../components/ToolBar";
 import CardDisplay from "../Deck/CardDisplay";
 import { invoke } from "@tauri-apps/api/core";
@@ -26,11 +26,13 @@ const RATINGS = [
 export default function ReviewCard({
     card,
     nextCard,
-    returnHome
+    returnHome,
+    previousCard,
 }: {
     card: Card
-    nextCard: () => void
-    returnHome: () => void
+    nextCard?: () => void
+    returnHome?: () => void
+    previousCard?: () => void
 }) {
 
     const rate = (rating: string) => {
@@ -42,16 +44,27 @@ export default function ReviewCard({
     return (
         <div className="relative h-screen w-full px-4 flex flex-col">
             <ToolBar className="flex justify-between pb-2 pt-1">
-                <ToolButton
+                {previousCard &&
+                    <ToolButton
+                    icon={ArrowBigLeft}
+                    label={"Previous Card"}
+                    onClick={previousCard}
+                    />
+                }
+                {returnHome &&
+                    <ToolButton
                     icon={HomeIcon}
                     label={"Return"}
                     onClick={returnHome}
-                />
-                <ToolButton
+                    />
+                }
+                {nextCard &&
+                    <ToolButton
                     icon={ArrowBigRight}
                     label={"Next Card"}
                     onClick={nextCard}
-                />
+                    />
+                }
             </ToolBar>
             <section className="flex-1 m-4">
                 <CardDisplay card={card} variant={"review"}/>
