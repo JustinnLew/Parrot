@@ -1,10 +1,11 @@
+use crate::sqlite::cards::CARD_SELECT;
 use rusqlite::params;
 use serde::Serialize;
 use tauri::State;
-use crate::sqlite::cards::CARD_SELECT;
 
 use crate::sqlite::{
-    Db, cards::{Card, CardData, card_from_pair, insert_card, row_to_card},
+    Db,
+    cards::{Card, CardData, card_from_pair, insert_card, row_to_card},
 };
 
 #[derive(Serialize)]
@@ -192,13 +193,13 @@ pub async fn deck_list(db: State<'_, Db>, cursor: Option<i64>) -> Result<Vec<Dec
 pub async fn deck_cards_list(db: State<'_, Db>, deck_id: i64) -> Result<Vec<Card>, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
     let mut stmt = conn
-    .prepare(&format!(
-        "{CARD_SELECT}
+        .prepare(&format!(
+            "{CARD_SELECT}
          JOIN card_decks cd ON cd.card_id = c.id
          WHERE cd.deck_id = ?1
          ORDER BY cd.position"
-    ))
-    .map_err(|e| e.to_string())?;
+        ))
+        .map_err(|e| e.to_string())?;
 
     let rows = stmt
         .query_map(params![deck_id], row_to_card)

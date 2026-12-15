@@ -1,5 +1,6 @@
 use rusqlite::{
-    Connection, OptionalExtension, Row, ToSql, params, types::{FromSql, FromSqlError, FromSqlResult, ToSqlOutput, ValueRef},
+    Connection, OptionalExtension, Row, ToSql, params,
+    types::{FromSql, FromSqlError, FromSqlResult, ToSqlOutput, ValueRef},
 };
 use serde::{Deserialize, Serialize};
 use tauri::State;
