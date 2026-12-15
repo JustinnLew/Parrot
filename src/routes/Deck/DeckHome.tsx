@@ -2,8 +2,8 @@ import { ArrowLeft, ArrowRight, Layers } from "lucide-react"
 import { ToolBar, ToolButton } from "../../components/ToolBar"
 import ListedCard from "./CardDisplay"
 import { Dispatch, SetStateAction } from "react"
-import { Deck, DeckState } from "./types"
-import { DeckCard } from "../Card/types"
+import { Deck, DeckState } from "@/services/decks/types"
+import { Card } from "@/services/cards/types"
 
 export default function DeckHome({
     deck,
@@ -13,7 +13,7 @@ export default function DeckHome({
     error,
     setState,
 }: {
-    cards: DeckCard[]
+    cards: Card[]
     deck: Deck
     onClose: () => void
     isLoading: boolean

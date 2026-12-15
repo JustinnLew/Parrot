@@ -5,13 +5,13 @@ import { MotionConfig } from "motion/react";
 import AddToDeckModal from "@/components/modals/AddToDeckModal";
 import { LanguagePicker } from "@/components/language/LanguagePicker";
 import { Eye, EyeOff, Square, SquareCheck } from "lucide-react";
-import { TranslationPair } from "./types";
 import { ToolBar, ToolButton } from "@/components/ToolBar";
 import SearchBar from "@/components/SearchBar";
 import TranslationCard from "./TranslationCard";
 import SelectionBar from "@/components/SelectionBar";
-import { usePaginatedList } from "@/components/usePaginatedList";
 import PaginatedList from "@/components/PaginatedList";
+import { usePairList } from "@/services/pairs/usePairList";
+import { TranslationPair } from "@/services/pairs/types";
 
 const READINGS_KEY = "parrot:readings-visible";
 
@@ -48,10 +48,7 @@ export default function Pairs({ visible }: { visible: boolean }) {
         return () => window.clearInterval(t);
       }, []);
 
-      const list = usePaginatedList<TranslationPair>({
-        command: "get_translation_pairs",
-        idPrefix: "pair",
-      });
+      const list = usePairList();
 
       /* ---------- live additions ---------- */
 
@@ -125,7 +122,11 @@ export default function Pairs({ visible }: { visible: boolean }) {
             ]}
         />
           <PaginatedList
-            list={list}
+            items={list.items}
+            scrollRef={list.scrollRef}
+            sentinelRef={list.sentinelRef}
+            hasMore={list.hasMore}
+            idPrefix={list.idPrefix}
             className={`${multiSelect ? "pb-20" : "pb-4"}`}
             emptyMessage="No translations yet..."
             getItemProps={(pair) => ({

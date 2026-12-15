@@ -9,11 +9,6 @@ type CardData =
       }
     | { kind: "custom"; front: string; back: string };
 
-export type DeckCard = {
-    id: number;
-    created_at: number;
-} & CardData;
-
 export type Card = {
     id: number,
     created_at: number,

@@ -6,9 +6,9 @@ import { invoke } from "@tauri-apps/api/core";
 import SearchBar from "@/components/SearchBar";
 import DeckCard from "./DeckCard";
 import DeckPage from "./DeckPage";
-import { Deck } from "./types";
-import { usePaginatedList } from "@/components/usePaginatedList";
 import PaginatedList from "@/components/PaginatedList";
+import { useDeckList } from "@/services/decks/useDeckList";
+import { Deck } from "@/services/decks/types";
 
 export default function Decks({ visible }: { visible: boolean }) {
     const [newOpen, setNewOpen] = useState<boolean>(false);
@@ -20,10 +20,7 @@ export default function Decks({ visible }: { visible: boolean }) {
     return () => window.clearInterval(t);
     }, []);
 
-    const list = usePaginatedList<Deck>({
-        command: "deck_list",
-        idPrefix: "deck",
-    })
+    const list = useDeckList();
 
     return (
         <div className={`flex min-h-0 flex-1 flex-col ${visible ? "" : "hidden"}`}>
@@ -43,7 +40,11 @@ export default function Decks({ visible }: { visible: boolean }) {
                 onSelect={(d) => list.scrollToItem(d.id)}
             />
             <PaginatedList
-                list={list}
+                items={list.items}
+                scrollRef={list.scrollRef}
+                sentinelRef={list.sentinelRef}
+                hasMore={list.hasMore}
+                idPrefix={list.idPrefix}
                 className="pb-4"
                 emptyMessage="No decks yet..."
                 renderItem={(deck) => (

@@ -1,11 +1,14 @@
-import { ComponentProps, ReactNode } from "react";
+import { ComponentProps, ReactNode, RefObject } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { PaginatedListState } from "./usePaginatedList";
 
 type RowProps = Omit<ComponentProps<typeof motion.div>, "id" | "key" | "children">;
 
 type Props<T extends { id: number }> = {
-  list: PaginatedListState<T>;
+  items: T[];
+  idPrefix: string;
+  hasMore: boolean;
+  scrollRef: RefObject<HTMLElement | null>;
+  sentinelRef: RefObject<HTMLDivElement | null>;
   renderItem: (item: T) => ReactNode;
   getItemProps?: (item: T) => RowProps;
   emptyMessage: ReactNode;
@@ -13,9 +16,8 @@ type Props<T extends { id: number }> = {
 };
 
 export default function PaginatedList<T extends { id: number }>({
-  list, renderItem, getItemProps, emptyMessage, className = "",
+  items, idPrefix, hasMore, scrollRef, sentinelRef, renderItem, getItemProps, emptyMessage, className = "",
 }: Props<T>) {
-  const { items, hasMore, idPrefix, scrollRef, sentinelRef } = list;
 
   return (
     <MotionConfig reducedMotion="user">

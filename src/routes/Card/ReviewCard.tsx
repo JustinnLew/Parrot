@@ -2,7 +2,7 @@ import { ArrowBigRight, HomeIcon } from "lucide-react";
 import { ToolBar, ToolButton } from "../../components/ToolBar";
 import CardDisplay from "../Deck/CardDisplay";
 import { invoke } from "@tauri-apps/api/core";
-import { DeckCard } from "./types";
+import { Card } from "@/services/cards/types";
 
 const RATINGS = [
 {
@@ -28,7 +28,7 @@ export default function ReviewCard({
     nextCard,
     returnHome
 }: {
-    card: DeckCard
+    card: Card
     nextCard: () => void
     returnHome: () => void
 }) {

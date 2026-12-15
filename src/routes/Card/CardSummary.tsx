@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Card } from "./types";
+import { Card } from "../../services/cards/types";
 
 type Tone = "new" | "soon" | "overdue" | "later";
 

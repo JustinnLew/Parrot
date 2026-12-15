@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { getReadingProvider } from "@/helpers/readings";
 import { speak } from "@/helpers/tts/webSpeech";
 import { Eye, EyeOff, Play } from "lucide-react";
-import { DeckCard } from "../Card/types";
+import { Card } from "@/services/cards/types";
 
 type Variant = "compact" | "review";
 
@@ -119,7 +119,7 @@ export default function CardDisplay({
   card,
   variant = "compact",
 }: {
-  card: DeckCard;
+  card: Card;
   variant?: Variant;
 }) {
   const review = variant === "review";
