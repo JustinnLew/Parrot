@@ -3,7 +3,7 @@ import { ChevronDown, Play, X } from "lucide-react";
 import { getReadingProvider } from "../../helpers/readings";
 import { speak } from "../../helpers/tts/webSpeech";
 import { compactTime } from "@/helpers/time";
-import { TranslationPair } from "./types";
+import { TranslationPair } from "@/services/pairs/types";
 
 export default function TranslationCard({
   pair,
