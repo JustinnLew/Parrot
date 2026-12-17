@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { memo } from "react";
 import { Card } from "../../services/cards/types";
+import { useClock } from "@/helpers/time";
 
 type Tone = "new" | "soon" | "overdue" | "later";
 
@@ -44,35 +45,32 @@ const dueText: Record<Tone, string> = {
   later: "text-white/50",
 };
 
-export default function CardSummary({
+function CardSummary({
   card,
   onSelect,
-  className,
+  className = "",
 }: {
   card: Card;
   onSelect: (card: Card) => void;
-  className: string
+  className?: string;
 }) {
-  const [now] = useState(() => Math.floor(Date.now() / 1000));
-  const status = dueStatus(card, now);
+  // One primitive per call: re-renders only when that string actually changes
+  const label = useClock((t) => dueStatus(card, t).label);
+  const tone = useClock((t) => dueStatus(card, t).tone);
+  const reviewed = useClock((t) => lastReviewLabel(card, t));
 
   const kind =
     card.kind === "translation" ? `${card.source_lang} → ${card.target_lang}` : "Custom";
   const front = card.kind === "translation" ? card.source_text : card.front;
 
-  const style =
-    "group block w-full rounded-xl border-2 bg-white/6 px-3 py-2 text-left " +
-    "transition-colors";
-
   return (
     <button
       type="button"
       onClick={() => onSelect(card)}
-      className={`${style} ${className} cursor-pointer`}
+      className={`group block w-full cursor-pointer rounded-xl border-2 bg-white/6 px-3 py-2 text-left transition-colors ${className}`}
     >
-      <>
       <span className="flex items-center gap-3">
-        <span className={`size-2 shrink-0 rounded-full ${dot[status.tone]}`} aria-hidden />
+        <span className={`size-2 shrink-0 rounded-full ${dot[tone]}`} aria-hidden />
         <span className="line-clamp-2 min-w-0 flex-1 text-sm leading-snug text-white">
           {front}
         </span>
@@ -83,18 +81,19 @@ export default function CardSummary({
         <time
           dateTime={new Date(card.due * 1000).toISOString()}
           title={`Due ${fullDate(card.due)}`}
-          className={`font-medium ${dueText[status.tone]}`}
+          className={`font-medium ${dueText[tone]}`}
         >
-          {status.label}
+          {label}
         </time>
         <span
           title={card.last_review ? `Last reviewed ${fullDate(card.last_review)}` : undefined}
           className="text-white/40"
         >
-          {lastReviewLabel(card, now)}
+          {reviewed}
         </span>
       </span>
-    </>
     </button>
   );
 }
+
+export default memo(CardSummary);

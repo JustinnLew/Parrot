@@ -1,11 +1,11 @@
-import { useId, useState } from "react";
+import { memo, useId, useState } from "react";
 import { ChevronDown, Play, X } from "lucide-react";
 import { getReadingProvider } from "../../helpers/readings";
 import { speak } from "../../helpers/tts/webSpeech";
-import { compactTime } from "@/helpers/time";
+import { compactTime, useClock } from "@/helpers/time";
 import { TranslationPair } from "@/services/pairs/types";
 
-export default function TranslationCard({
+function TranslationCard({
   pair,
   showReadings,
   onDelete,
@@ -21,8 +21,9 @@ export default function TranslationCard({
   const reading = main && showReadings ? provider?.annotate(main) : undefined;
   const [expanded, setExpanded] = useState(false);
   const panelId = useId();
-  const date = new Date(pair.created_at * 1000);
   const hasAlts = alternatives.length > 0;
+
+  const timeStamp = useClock((now) => compactTime(pair.created_at, now));
 
   return (
     <article className={`overflow-hidden rounded-2xl border-2 hover:scale-101
@@ -36,10 +37,10 @@ export default function TranslationCard({
               {pair.source_lang} → {pair.target_lang}
             </span>
             <time
-              dateTime={date.toISOString()}
-              title={date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+              dateTime={timeStamp}
+              title={timeStamp}
             >
-              {compactTime(pair.created_at)}
+              {timeStamp}
             </time>
             {pair.note && <span className="truncate">{pair.note}</span>}
           </div>
@@ -132,3 +133,5 @@ export default function TranslationCard({
     </article>
   );
 }
+
+export default memo(TranslationCard)

@@ -1,8 +1,9 @@
 import { X } from "lucide-react";
-import { compactTime } from "@/helpers/time";
+import { compactTime, useClock } from "@/helpers/time";
 import { Deck } from "@/services/decks/types";
+import { memo } from "react";
 
-export default function DeckCard({
+function DeckCard({
   deck,
   onOpen,
   onDelete,
@@ -13,7 +14,7 @@ export default function DeckCard({
   onDelete?: (id: number) => void;
   selected?: boolean;
 }) {
-  const date = new Date(deck.created_at * 1000);
+  const timeStamp = useClock((now) => compactTime(deck.created_at, now));
 
   return (
     <div
@@ -50,12 +51,14 @@ export default function DeckCard({
 
       <div className="flex items-center gap-2 border-t border-white/10 bg-white/4 px-4 py-2 text-[11px] text-cyan-200/50">
         <time
-          dateTime={date.toISOString()}
-          title={date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+          dateTime={timeStamp}
+          title={timeStamp}
         >
-          {compactTime(deck.created_at)}
+          {timeStamp}
         </time>
       </div>
     </div>
   );
 }
+
+export default memo(DeckCard)
