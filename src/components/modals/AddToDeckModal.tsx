@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
@@ -12,48 +11,32 @@ import {
 import SearchBar from "@/components/SearchBar";
 import DeckCard from "@/routes/Deck/DeckCard";
 import { Deck } from "@/services/decks/types";
+import { useDeckList } from "@/services/decks/useDeckList";
+import { useDeckAddPairs } from "@/services/decks/mutations";
 
 export default function AddToDeckModal({
     open,
     onOpenChange,
-    count,
-    onConfirm,
+    pairIds,
+    onAdded,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    count: number;
-    onConfirm: (deckId: number) => void | Promise<void>;
+    pairIds: number[];
+    onAdded?: () => void;
 }) {
-    const [decks, setDecks] = useState<Deck[]>([]);
-    const [loading, setLoading] = useState(false);
     const [pickedId, setPickedId] = useState<number | null>(null);
-    const [busy, setBusy] = useState(false);
 
-    // Reload the deck list every time the modal opens.
-    useEffect(() => {
-        if (!open) return;
-        let cancelled = false;
-        const run = async () => {
-            setLoading(true);
-            invoke<Deck[]>("deck_list")
-            .then((list) => {
-                if (!cancelled) setDecks(list);
-            })
-            .catch((e) => console.error("Failed to load decks", e))
-            .finally(() => {
-                if (!cancelled) setLoading(false);
-            });
-        }
-
-        run();
-        return () => {
-            cancelled = true;
-        };
-    }, [open]);
+    const decks = useDeckList();
+    const addPairs = useDeckAddPairs();
+    const count = pairIds.length;
 
     function handleOpenChange(next: boolean) {
-        if (busy) return;
-        if (!next) setPickedId(null);
+        if (addPairs.isPending) return;
+        if (!next) {
+            setPickedId(null);
+            addPairs.reset();
+        }
         onOpenChange(next);
     }
 
@@ -64,17 +47,17 @@ export default function AddToDeckModal({
             ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
 
-    async function confirm() {
-        if (pickedId === null || busy) return;
-        setBusy(true);
-        try {
-            await onConfirm(pickedId);
-            setBusy(false);
-            handleOpenChange(false);
-        } catch (err) {
-            setBusy(false);
-            throw err;
-        }
+    function confirm() {
+        if (pickedId === null || addPairs.isPending || count === 0) return;
+        addPairs.mutate(
+            { deckId: pickedId, pairIds },
+            {
+                onSuccess: () => {
+                    onAdded?.();
+                    handleOpenChange(false);
+                },
+            },
+        );
     }
 
     return (
@@ -95,7 +78,7 @@ export default function AddToDeckModal({
 
                     <div className="pt-3 text-white">
                         <SearchBar
-                            items={decks}
+                            items={decks.items}
                             getKey={(d) => d.id}
                             getText={(d) => d.title}
                             onSelect={pickFromSearch}
@@ -104,7 +87,7 @@ export default function AddToDeckModal({
                     </div>
 
                     <div className="scroll-glass flex max-h-72 flex-col gap-2 overflow-y-auto px-5 pb-4">
-                        {decks.map((deck) => (
+                        {decks.items.map((deck) => (
                             <div
                                 key={deck.id}
                                 id={`deck-pick-${deck.id}`}
@@ -115,36 +98,40 @@ export default function AddToDeckModal({
                             </div>
                         ))}
 
-                        {decks.length === 0 && (
+                        {decks.items.length === 0 && (
                             <p className="py-6 text-center text-sm text-cyan-200/50">
-                                {loading ? "Loading…" : "No decks yet. Create one in the Decks tab."}
+                                {decks.isPending ? "Loading…" : "No decks yet. Create one in the Decks tab."}
                             </p>
                         )}
                     </div>
 
-
+                    {addPairs.isError && (
+                        <p role="alert" className="px-5 pb-3 text-sm text-red-300">
+                            {String(addPairs.error)}
+                        </p>
+                    )}
 
                     <DialogFooter className="bg-transparent border-0 px-5 pb-4">
                         <div className="bg-cyan-400/10 flex w-full justify-between px-4 py-3 text-white">
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            onClick={() => handleOpenChange(false)}
-                            disabled={busy}
-                            className="bg-red-400/50 hover:bg-red-400/60 cursor-pointer
-                                transition duration-200 ease-in-out hover:scale-110"
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                onClick={() => handleOpenChange(false)}
+                                disabled={addPairs.isPending}
+                                className="bg-red-400/50 hover:bg-red-400/60 cursor-pointer
+                                    transition duration-200 ease-in-out hover:scale-110"
                             >
-                            Cancel
-                        </Button>
-                        <Button
-                            type="button"
-                            onClick={confirm}
-                            disabled={pickedId === null || busy}
-                            className="bg-cyan-400/50 hover:bg-emerald-400/60 disabled:opacity-40 cursor-pointer
-                                transition duration-200 ease-in-out hover:scale-105"
+                                Cancel
+                            </Button>
+                            <Button
+                                type="button"
+                                onClick={confirm}
+                                disabled={pickedId === null || count === 0 || addPairs.isPending}
+                                className="bg-cyan-400/50 hover:bg-emerald-400/60 disabled:opacity-40 cursor-pointer
+                                    transition duration-200 ease-in-out hover:scale-105"
                             >
-                            {busy ? "Adding…" : "Add to deck"}
-                        </Button>
+                                {addPairs.isPending ? "Adding…" : "Add to deck"}
+                            </Button>
                         </div>
                     </DialogFooter>
                 </div>

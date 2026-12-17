@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react"
-import { invoke } from "@tauri-apps/api/core"
+import { useState } from "react"
 import DeckHome from "./DeckHome"
 import ReviewCard from "../Card/ReviewCard";
 import DeckDone from "./DeckDone";
-import { Card } from "@/services/cards/types";
 import { Deck, DeckState } from "@/services/decks/types";
+import { useDeckCards } from "@/services/decks/useDeckList";
 
 export default function DeckPage({
     deck,
@@ -14,25 +13,10 @@ export default function DeckPage({
     onClose: () => void
 }) {
     const [state, setState] = useState<DeckState>("home");
-    const [cards, setCards] = useState<Card[]>([]);
-    const [isLoading, setIsLoading] = useState<boolean>(false);
-    const [error, setError] = useState<string|null>(null);
     const [cardsIndex, setCardsIndex] = useState<number>(0);
 
-    useEffect(() => {
-        const getCards = async () => {
-            setIsLoading(true);
-            setError(null);
-            await invoke<Card[]>("deck_cards_list", {
-                deckId: deck.id
-            })
-            .then((c) => {setCards(c)})
-            .catch((e) => setError(e));
-            setIsLoading(false);
-        }
-        getCards();
-
-    }, [deck.id])
+    const { data, isPending, error } = useDeckCards(deck.id);
+    const cards = data ?? [];
 
     const nextCard = () => {
         if (cardsIndex === cards.length - 1) {
@@ -57,7 +41,7 @@ export default function DeckPage({
             return <DeckHome
             deck={deck} cards={cards}
             onClose={onClose} setState={setState}
-            isLoading={isLoading} error={error}/>
+            isLoading={isPending} error={error?.message || null}/>
         case "review":
             return <ReviewCard card={cards[cardsIndex]}
                 nextCard={nextCard}

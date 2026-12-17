@@ -2,19 +2,20 @@ import { useState } from "react";
 import { ToolBar, ToolButton } from "../../components/ToolBar";
 import { Plus } from "lucide-react";
 import NewDeckModal from "@/components/modals/NewDeckModal";
-import { invoke } from "@tauri-apps/api/core";
 import SearchBar from "@/components/SearchBar";
 import DeckCard from "./DeckCard";
 import DeckPage from "./DeckPage";
 import PaginatedList from "@/components/PaginatedList";
 import { useDeckList } from "@/services/decks/useDeckList";
 import { Deck } from "@/services/decks/types";
+import { useDeckDelete } from "@/services/decks/mutations";
 
 export default function Decks({ visible }: { visible: boolean }) {
     const [newOpen, setNewOpen] = useState<boolean>(false);
     const [selected, setSelected] = useState<Deck | null>(null);
 
     const list = useDeckList();
+    const deckDelete = useDeckDelete();
 
     return (
         <div className={`flex min-h-0 flex-1 flex-col ${visible ? "" : "hidden"}`}>
@@ -42,34 +43,16 @@ export default function Decks({ visible }: { visible: boolean }) {
                 className="pb-4"
                 emptyMessage="No decks yet..."
                 renderItem={(deck) => (
-                <DeckCard
-                deck={deck}
-                onOpen={() => setSelected(deck)}
-                onDelete={async (id) => {
-                    try {
-                        await invoke("deck_delete", { deckId: id });
-                        list.remove(id);
-                    } catch (e) {
-                        console.error(e);
-                    }
-                }}
-                />
+                    <DeckCard
+                        deck={deck}
+                        onOpen={() => setSelected(deck)}
+                        onDelete={() => deckDelete.mutate(deck.id)}
+                    />
             )}
             />
             <NewDeckModal
                 open={newOpen}
                 onOpenChange={setNewOpen}
-                onCreate={async ({ title, description }) => {
-                    const id = await invoke<number>("deck_create", { title, description });
-                    list.prepend([
-                        {
-                            id,
-                            title,
-                            description,
-                            created_at: Math.floor(Date.now() / 1000),
-                        }
-                    ]);
-                }}
             />
             </div>
         </div>

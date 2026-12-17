@@ -18,7 +18,7 @@ function DeckCard({
 
   return (
     <div
-      className={`overflow-hidden rounded-2xl border-2 backdrop-blur-sm hover:border-white/40 cursor-pointer hover:scale-101 ${
+      className={`overflow-hidden rounded-2xl border-2 backdrop-blur-sm hover:scale-101 ${
         selected ? "border-highlight" : "border-white/10"
       }`}
       onClick={onOpen}

@@ -77,11 +77,6 @@ export default function Pairs({ visible }: { visible: boolean }) {
         });
       }, []);
 
-      async function addToDeck(deckId: number) {
-        await invoke("deck_add_pairs", { deckId, pairIds: Array.from(checked) });
-        setChecked(new Set());
-      }
-
       /* ---------- render ---------- */
 
       return (
@@ -155,8 +150,8 @@ export default function Pairs({ visible }: { visible: boolean }) {
           <AddToDeckModal
             open={addOpen}
             onOpenChange={setAddOpen}
-            count={checked.size}
-            onConfirm={addToDeck}
+            pairIds={[...checked]}
+            onAdded={() => { setChecked(new Set()); setMultiSelect(false); }}
           />
         </div>
       );

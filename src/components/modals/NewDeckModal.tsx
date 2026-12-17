@@ -11,6 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useDeckCreate } from "@/services/decks/mutations";
 
 export type NewDeckValues = {
     title: string;
@@ -24,42 +25,34 @@ const fieldClass =
 export default function NewDeckModal({
     open,
     onOpenChange,
-    onCreate,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    onCreate: (values: NewDeckValues) => void | Promise<void>;
 }) {
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
-    const [busy, setBusy] = useState(false);
-    const canSubmit = title.trim() !== "" && !busy;
+    const create = useDeckCreate();
+    const canSubmit = title.trim() !== "" && !create.isPending;
 
     function handleOpenChange(next: boolean) {
-        if (busy) return;
+        if (create.isPending) return;
         if (!next) {
             setTitle("");
             setDescription("");
+            create.reset();
         }
         onOpenChange(next);
     }
 
-    async function onSubmit(e: React.SubmitEvent) {
+    function onSubmit(e: React.SubmitEvent) {
         e.preventDefault();
         if (!canSubmit) return;
-        setBusy(true);
-        try {
-            await onCreate({
-                title: title.trim(),
-                description: description.trim(),
-            });
-            setBusy(false);
-            handleOpenChange(false);
-        } catch (err) {
-            setBusy(false);
-            throw err;
-        }
+        create.mutate(
+            { title: title.trim(), description: description.trim() },
+            { onSuccess: () => handleOpenChange(false) },
+        );
     }
+
 
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -106,6 +99,11 @@ export default function NewDeckModal({
                             />
                         </div>
                     </div>
+                    {create.isError && (
+                        <p role="alert" className="px-5 pt-3 text-sm text-red-300">
+                            {String(create.error)}
+                        </p>
+                    )}
 
                     <DialogFooter className="bg-transparent border-0">
                         <div className="bg-cyan-400/10 flex w-full justify-between px-4 py-3 text-white">
@@ -113,7 +111,7 @@ export default function NewDeckModal({
                                 type="button"
                                 variant="ghost"
                                 onClick={() => handleOpenChange(false)}
-                                disabled={busy}
+                                disabled={create.isPending}
                                 className="bg-red-400/50 hover:bg-red-400/60 cursor-pointer
                                 transition duration-200 ease-in-out hover:scale-110"
                             >
@@ -126,7 +124,7 @@ export default function NewDeckModal({
                                 className="bg-cyan-400/50 hover:bg-emerald-400/60 disabled:opacity-40 cursor-pointer
                                 transition duration-200 ease-in-out hover:scale-105"
                             >
-                                {busy ? "Creating…" : "Create deck"}
+                                {create.isPending ? "Creating…" : "Create deck"}
                             </Button>
                         </div>
                     </DialogFooter>
