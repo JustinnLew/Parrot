@@ -152,7 +152,11 @@ pub async fn deck_add_cards(
             )
             .map_err(|e| e.to_string())?;
         for card_id in &card_ids {
-            if stmt.execute(params![card_id, deck_id]).map_err(|e| e.to_string())? == 1 {
+            if stmt
+                .execute(params![card_id, deck_id])
+                .map_err(|e| e.to_string())?
+                == 1
+            {
                 added.push(*card_id);
             }
         }

@@ -86,7 +86,7 @@ pub struct Card {
     pub data: CardData,
 }
 
- pub const CARD_SELECT: &str = "SELECT c.id, c.data, c.created_at,
+pub const CARD_SELECT: &str = "SELECT c.id, c.data, c.created_at,
     COALESCE(cs.due, c.created_at)  AS due,
     COALESCE(cs.reps, 0)            AS reps,
     COALESCE(cs.last_review, 0)     AS last_review,
