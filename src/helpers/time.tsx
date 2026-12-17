@@ -20,57 +20,59 @@ export function compactTime(ts: number, nowSec = Math.floor(Date.now() / 1000)):
 
 import { useSyncExternalStore } from "react";
 
-const MINUTE_MS = 60_000;
+const TICK_MS = 60_000;
 
 const listeners = new Set<() => void>();
-const minuteStartSec = () => Math.floor(Date.now() / MINUTE_MS) * 60;
-
-let nowSec = minuteStartSec();
+let nowSec = Math.floor(Date.now() / 1000);
 let timer: number | undefined;
 
 function tick() {
-  nowSec = minuteStartSec();
+  nowSec = Math.floor(Date.now() / 1000);
   listeners.forEach((l) => l());
-  schedule();
 }
 
-// Recursive timeout aimed at the next minute boundary, so it never drifts
-function schedule() {
-  window.clearTimeout(timer);
-  if (document.hidden || listeners.size === 0) {
-    timer = undefined;
-    return;
+function start() {
+  if (timer === undefined && !document.hidden) {
+    timer = window.setInterval(tick, TICK_MS);
   }
-  const untilNextMinute = MINUTE_MS - (Date.now() % MINUTE_MS);
-  timer = window.setTimeout(tick, untilNextMinute + 50); // small pad past the boundary
+}
+
+function stop() {
+  window.clearInterval(timer);
+  timer = undefined;
 }
 
 function onVisibility() {
   if (document.hidden) {
-    window.clearTimeout(timer);
-    timer = undefined;
+    stop();
   } else {
-    tick(); // catch up immediately, then resume
+    tick(); // catch up immediately
+    start();
   }
 }
 
+// Module-level, so its identity is stable and React never resubscribes
 function subscribe(cb: () => void) {
   listeners.add(cb);
   if (listeners.size === 1) {
-    nowSec = minuteStartSec();
-    schedule();
+    nowSec = Math.floor(Date.now() / 1000);
+    start();
     document.addEventListener("visibilitychange", onVisibility);
   }
   return () => {
     listeners.delete(cb);
     if (listeners.size === 0) {
-      window.clearTimeout(timer);
-      timer = undefined;
+      stop();
       document.removeEventListener("visibilitychange", onVisibility);
     }
   };
 }
 
+/**
+ * Subscribe to the clock through a selector. The component re-renders only when
+ * the selected value changes, so the selector must return a primitive (string,
+ * number, boolean), never a fresh object or array.
+ */
 export function useClock<T extends string | number | boolean>(
   select: (nowSec: number) => T
 ): T {
