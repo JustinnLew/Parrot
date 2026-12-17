@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { MotionConfig } from "motion/react";
@@ -41,12 +41,6 @@ export default function Pairs({ visible }: { visible: boolean }) {
       const [checked, setChecked] = useState<Set<number>>(() => new Set());
       const [addOpen, setAddOpen] = useState(false);
       const liveIdsRef = useRef<Set<number>>(new Set());
-
-      const [, tick] = useReducer((n: number) => n + 1, 0);
-      useEffect(() => {
-        const t = window.setInterval(tick, 60_000);
-        return () => window.clearInterval(t);
-      }, []);
 
       const list = usePairList();
 

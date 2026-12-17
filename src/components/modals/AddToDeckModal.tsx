@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import SearchBar from "@/components/SearchBar";
 import DeckCard from "@/routes/Deck/DeckCard";
-import { Deck } from "@/routes/Deck/types";
+import { Deck } from "@/services/decks/types";
 
 export default function AddToDeckModal({
     open,

@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from "react";
+import { useState } from "react";
 import { ToolBar, ToolButton } from "../../components/ToolBar";
 import { Plus } from "lucide-react";
 import NewDeckModal from "@/components/modals/NewDeckModal";
@@ -13,12 +13,6 @@ import { Deck } from "@/services/decks/types";
 export default function Decks({ visible }: { visible: boolean }) {
     const [newOpen, setNewOpen] = useState<boolean>(false);
     const [selected, setSelected] = useState<Deck | null>(null);
-
-    const [, tick] = useReducer((n: number) => n + 1, 0);
-    useEffect(() => {
-    const t = window.setInterval(tick, 60_000);
-    return () => window.clearInterval(t);
-    }, []);
 
     const list = useDeckList();
 
