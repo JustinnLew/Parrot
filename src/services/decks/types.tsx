@@ -4,5 +4,6 @@ export type Deck = {
     id: number;
     title: string;
     created_at: number;
-    description: string;
+    description: string | null;
+    card_count: number;
 };

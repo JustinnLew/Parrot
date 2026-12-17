@@ -1,4 +1,4 @@
-type CardData =
+export type CardData =
     | {
           kind: "translation";
           source_text: string;
