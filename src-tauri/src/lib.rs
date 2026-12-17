@@ -47,7 +47,7 @@ pub fn run() {
             sqlite::decks::deck_delete,
             sqlite::decks::deck_remove_card,
             sqlite::decks::deck_edit_description,
-            sqlite::decks::deck_add_card,
+            sqlite::decks::deck_add_cards,
             sqlite::decks::deck_rearrange_cards,
             sqlite::decks::deck_list,
             sqlite::decks::deck_cards_list,
