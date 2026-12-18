@@ -270,6 +270,30 @@ pub async fn deck_edit_description(
 }
 
 #[tauri::command]
+pub async fn deck_edit_title(
+    db: State<'_, Db>,
+    deck_id: i64,
+    title: String,
+) -> Result<DeckSummary, String> {
+    let title = title.trim();
+    if title.is_empty() {
+        return Err("Title cannot be empty".to_string());
+    };
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    let changed = conn
+        .execute(
+            "UPDATE decks SET title = ?1 WHERE id = ?2",
+            params![title, deck_id],
+        )
+        .map_err(|e| e.to_string())?;
+    if changed == 0 {
+        return Err("Deck not found".into());
+    }
+    get_deck(&conn, deck_id)
+}
+
+
+#[tauri::command]
 pub async fn deck_list(db: State<'_, Db>, cursor: Option<i64>) -> Result<Vec<DeckSummary>, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
     let mut stmt = conn
