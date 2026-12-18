@@ -5,7 +5,7 @@ use tauri::State;
 
 use crate::sqlite::{
     Db,
-    cards::{CARD_SELECT, Card, CardData, card_from_pair, get_card, insert_card, row_to_card},
+    cards::{CARD_SELECT, Card, card_from_pair, get_card, insert_card, row_to_card},
 };
 
 const PAGE_SIZE: i64 = 5;
