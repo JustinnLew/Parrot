@@ -1,9 +1,10 @@
 import { ArrowLeft, ArrowRight, Layers } from "lucide-react"
 import { ToolBar, ToolButton } from "../../components/ToolBar"
 import ListedCard from "./CardDisplay"
-import { Dispatch, SetStateAction } from "react"
+import { Dispatch, SetStateAction, useState } from "react"
 import { Deck, DeckState } from "@/services/decks/types"
 import { Card } from "@/services/cards/types"
+import { useDeckEditDescription } from "@/services/decks/mutations"
 
 export default function DeckHome({
     deck,
@@ -20,6 +21,19 @@ export default function DeckHome({
     error: string | null,
     setState: Dispatch<SetStateAction<DeckState>>
 }) {
+    const [description, setDescription] = useState<string>(deck.description || "");
+    const editDescription = useDeckEditDescription();
+    const count = isLoading ? deck.card_count : cards.length;
+
+    const commitDescription = () => {
+        const next = description.trim();
+        if (next === (deck.description ?? "")) return;
+        editDescription.mutate(
+            { deckId: deck.id, description: next },
+            { onError: () => setDescription(deck.description ?? "") },
+        );
+    };
+
     return (
         <div className="flex flex-col px-4 gap-3 overflow-y-scroll scroll-glass ">
             <ToolBar className="flex gap-2 pb-2 pt-1 justify-between">
@@ -44,15 +58,27 @@ export default function DeckHome({
                     </h1>
                     <span className="mt-1 flex shrink-0 items-center gap-1.5 rounded-full border border-cyan-300/30 bg-cyan-400/10 px-2.5 py-1 text-xs font-semibold tracking-wide text-cyan-100">
                         <Layers className="size-3.5" />
-                        {cards.length} {cards.length === 1 ? "card" : "cards"}
+                        {count} {count === 1 ? "card" : "cards"}
                     </span>
                 </div>
 
-                {deck.description && (
-                    <p className="relative text-sm leading-relaxed text-cyan-100/70">
-                        {deck.description}
-                    </p>
-                )}
+                <textarea
+                    rows={1}
+                    value={description}
+                    placeholder="Add a description"
+                    aria-label="Deck description"
+                    onChange={(e) => setDescription(e.target.value)}
+                    onBlur={commitDescription}
+                    onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault();
+                            e.currentTarget.blur();
+                        }
+                    }}
+                    className="field-sizing-content w-full resize-none bg-transparent text-sm leading-relaxed
+                            text-cyan-100/70 placeholder:text-cyan-100/30 wrap-break-word
+                            focus-visible:outline-none focus-visible:text-cyan-50"
+                />
 
                 <div className="h-px bg-linear-to-r from-cyan-300/40 via-white/10 to-transparent" />
             </header>
