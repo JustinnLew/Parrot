@@ -1,6 +1,7 @@
 use std::sync::Mutex;
 
 use crate::settings::AppSettings;
+use crate::sqlite::pairs::add_translation_pairs;
 use crate::translate::translation_init;
 use crate::{ocr::ocr_init, translate::translate};
 use tauri::{AppHandle, Manager, State};
@@ -56,6 +57,7 @@ pub fn run() {
             sqlite::cards::card_list,
             sqlite::cards::card_delete,
             sqlite::cards::card_create,
+            translate::translate_text,
             settings::settings_set_source_lang,
             settings::settings_set_target_lang,
             settings::settings_get,
@@ -65,24 +67,35 @@ pub fn run() {
         .expect("error while running tauri application");
 }
 
-fn do_capture(app: &AppHandle, settings: State<'_, Mutex<AppSettings>>) {
+fn do_capture(
+    app: &AppHandle,
+    settings: State<'_, Mutex<AppSettings>>,
+) -> Result<(), Box<dyn std::error::Error>> {
     let (source, target) = {
-        let s = settings.lock().unwrap();
+        let s = settings.lock().map_err(|e| e.to_string())?;
         (s.source_lang.clone(), s.target_lang.clone())
     };
-    match app.clipboard().read_text() {
-        Ok(text) => {
-            println!("{text}");
-            let app = app.clone();
-            tauri::async_runtime::spawn(async move {
-                match translate(&app, vec![text.as_str()], &source, &target).await {
-                    Ok(pairs) => println!("{pairs:?}"),
-                    Err(e) => eprintln!("translate failed: {e}"),
-                }
-            });
-        }
-        Err(e) => eprintln!("Failed to read clipboard: {e}"),
+
+    let text = app.clipboard().read_text()?;
+    if text.trim().is_empty() {
+        return Ok(());
     }
+
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let result = async {
+            let pairs = translate(vec![text.as_str()], &source, &target).await?;
+            add_translation_pairs(&app, &pairs)?;
+            Ok::<_, Box<dyn std::error::Error>>(())
+        }
+        .await;
+
+        if let Err(e) = result {
+            eprintln!("capture failed: {e}");
+        }
+    });
+
+    Ok(())
 }
 
 fn register_hotkeys(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
@@ -98,7 +111,9 @@ fn register_hotkeys(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
                 }
 
                 if shortcut == &capture_key {
-                    do_capture(app, app.state::<Mutex<AppSettings>>());
+                    if let Err(e) = do_capture(app, app.state::<Mutex<AppSettings>>()) {
+                        eprintln!("capture failed: {e}");
+                    }
                 } else if shortcut == &snip_key {
                     if let Err(e) = ocr::do_snip(app) {
                         eprintln!("snip failed: {e}");

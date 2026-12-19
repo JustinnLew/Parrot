@@ -4,8 +4,6 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_shell::{ShellExt, process::CommandEvent};
 
-use crate::sqlite::pairs::add_translation_pairs;
-
 #[derive(Serialize)]
 struct TranslationReq<'a> {
     q: &'a [&'a str],
@@ -57,11 +55,10 @@ pub fn translation_init(app: &AppHandle) -> Result<(), Box<dyn std::error::Error
 }
 
 pub async fn translate(
-    app: &AppHandle,
     lines: Vec<&str>,
     source_lang: &str,
     target_lang: &str,
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<Vec<TranslationPair>, Box<dyn std::error::Error>> {
     let res: TranslationRes = reqwest::Client::new()
         .post("http://127.0.0.1:8888/translate")
         .json(&TranslationReq {
@@ -104,6 +101,20 @@ pub async fn translate(
         })
         .collect();
 
-    add_translation_pairs(app, &pairs)?;
-    Ok(())
+    Ok(pairs)
+}
+
+#[tauri::command]
+pub async fn translate_text(
+    line: &str,
+    source_lang: &str,
+    target_lang: &str,
+) -> Result<Vec<String>, String> {
+    let res = translate(vec![line], &source_lang, &target_lang)
+        .await
+        .map_err(|e| format!("Error: {e}").to_string())?
+        .into_iter()
+        .next()
+        .ok_or("No translations returned")?;
+    Ok(res.translations)
 }

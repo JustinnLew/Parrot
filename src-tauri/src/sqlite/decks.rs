@@ -292,7 +292,6 @@ pub async fn deck_edit_title(
     get_deck(&conn, deck_id)
 }
 
-
 #[tauri::command]
 pub async fn deck_list(db: State<'_, Db>, cursor: Option<i64>) -> Result<Vec<DeckSummary>, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;

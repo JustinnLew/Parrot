@@ -7,7 +7,7 @@ use image::RgbaImage;
 use ort::session::{Session, builder::GraphOptimizationLevel};
 use serde::Serialize;
 
-use crate::{settings::AppSettings, translate::translate};
+use crate::{settings::AppSettings, sqlite::pairs::add_translation_pairs, translate::translate};
 
 mod det;
 mod rec;
@@ -135,9 +135,10 @@ pub async fn snip_confirm(
     };
     println!("{:?}", lines);
     snip_close(&app);
-    translate(&app, lines, &source_lang, &target_lang)
+    let pairs = translate(lines, &source_lang, &target_lang)
         .await
         .map_err(|e| format!("Error: {e}").to_string())?;
+    add_translation_pairs(&app, &pairs)?;
     Ok(())
 }
 
