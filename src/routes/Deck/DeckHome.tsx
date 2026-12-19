@@ -4,7 +4,7 @@ import ListedCard from "./CardDisplay"
 import { Dispatch, SetStateAction, useState } from "react"
 import { Deck, DeckState } from "@/services/decks/types"
 import { Card } from "@/services/cards/types"
-import { useDeckEditDescription } from "@/services/decks/mutations"
+import { useDeckEditDescription, useDeckEditTitle } from "@/services/decks/mutations"
 
 export default function DeckHome({
     deck,
@@ -34,6 +34,25 @@ export default function DeckHome({
         );
     };
 
+    const [title, setTitle] = useState(deck.title);
+    const editTitle = useDeckEditTitle();
+
+    const commitTitle = () => {
+        const next = title.trim();
+        if (next === deck.title) {
+            setTitle(deck.title);
+            return;
+        }
+        if (next === "") {
+            setTitle(deck.title);
+            return;
+        }
+        editTitle.mutate(
+            { deckId: deck.id, title: next },
+            { onError: () => setTitle(deck.title) },
+        );
+    };
+
     return (
         <div className="flex flex-col px-4 gap-3 overflow-y-scroll scroll-glass ">
             <ToolBar className="flex gap-2 pb-2 pt-1 justify-between">
@@ -53,8 +72,23 @@ export default function DeckHome({
 
             <header className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/5 px-5 py-4 backdrop-blur-md">
                 <div className="flex items-start justify-between gap-3">
-                    <h1 className="text-white text-2xl font-bold tracking-tight">
-                        {deck.title}
+                    <h1 className="min-w-0 flex-1">
+                        <textarea
+                            rows={1}
+                            value={title}
+                            aria-label="Deck title"
+                            onChange={(e) => setTitle(e.target.value)}
+                            onBlur={commitTitle}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    e.currentTarget.blur();
+                                }
+                            }}
+                            className="field-sizing-content w-full resize-none bg-transparent text-2xl font-bold
+                                    tracking-tight text-white wrap-break-word
+                                    focus-visible:outline-none"
+                        />
                     </h1>
                     <span className="mt-1 flex shrink-0 items-center gap-1.5 rounded-full border border-cyan-300/30 bg-cyan-400/10 px-2.5 py-1 text-xs font-semibold tracking-wide text-cyan-100">
                         <Layers className="size-3.5" />

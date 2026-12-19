@@ -47,6 +47,16 @@ export function useDeckEditDescription() {
   });
 }
 
+export function useDeckEditTitle() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { deckId: number; title: string }) =>
+      invoke<Deck>("deck_edit_title", v),
+    onSuccess: (deck) => replaceDeck(qc, deck),
+  });
+}
+
+
 export function useDeckAddCard() {
   const qc = useQueryClient();
   return useMutation({
