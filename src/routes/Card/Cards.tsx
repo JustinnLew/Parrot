@@ -8,8 +8,10 @@ import { useCallback, useState } from "react";
 import ReviewCard from "./ReviewCard";
 import { useCardList } from "@/services/cards/useCardList";
 import { useCardDelete } from "@/services/cards/mutations";
+import NewCardModal from "@/components/modals/NewCardModal";
 
 export default function Cards({ visible }: { visible: boolean }) {
+    const [newOpen, setNewOpen] = useState<boolean>(false);
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const [multiSelect, setMultiSelect] = useState(false);
     const [checked, setChecked] = useState<Set<number>>(() => new Set());
@@ -66,7 +68,7 @@ export default function Cards({ visible }: { visible: boolean }) {
             )}
             <div className={`flex min-h-0 flex-1 flex-col ${selected ? "hidden" : ""}`}>
                 <ToolBar className="flex flex-wrap px-4 gap-2 pb-2 pt-1">
-                    <ToolButton icon={Plus} label="New" />
+                    <ToolButton icon={Plus} label="New" onClick={() => setNewOpen(true)} />
                     <ToolButton
                         icon={multiSelect ? SquareCheck : Square}
                         label="Multi-Select"
@@ -103,6 +105,10 @@ export default function Cards({ visible }: { visible: boolean }) {
                             className={`${checked.has(card.id) ? "border-highlight" : "border-white/10"}`}
                         />
                     )}
+                />
+                <NewCardModal
+                    open={newOpen}
+                    onOpenChange={setNewOpen}
                 />
             </div>
         </div>

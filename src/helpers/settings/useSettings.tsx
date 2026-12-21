@@ -3,8 +3,9 @@ import {
   type ReactNode,
 } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { LanguageCode } from "@/components/language/LanguageSelect";
 
-export type AppSettings = { source_lang: string; target_lang: string };
+export type AppSettings = { source_lang: LanguageCode; target_lang: LanguageCode };
 
 type SettingsValue = {
   settings: AppSettings | null; // null until the first fetch finishes

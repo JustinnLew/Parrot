@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
-import type { Card } from "./types";
+import type { Card, CardData } from "./types";
 import { cardsQuery } from "./useCardList";
 
 export function useSubmitRating() {
@@ -34,7 +34,7 @@ export function useCardCreate() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: (data) =>
+    mutationFn: (data: CardData) =>
       invoke<Card>("card_create", { data }),
     onSuccess: (card) => {
       cardsQuery.prepend(qc, [card])
