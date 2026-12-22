@@ -190,20 +190,65 @@ pub async fn card_edit(db: State<'_, Db>, card_id: i64, data: CardData) -> Resul
     get_card(&conn, card_id)
 }
 
+#[derive(serde::Deserialize)]
+pub struct CardCursor {
+    due: i64,
+    id: i64,
+}
+
 #[tauri::command]
-pub async fn card_list(db: State<'_, Db>, cursor: Option<i64>) -> Result<Vec<Card>, String> {
+pub async fn card_list(db: State<'_, Db>, cursor: Option<CardCursor>) -> Result<Vec<Card>, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    let mut stmt = conn
-        .prepare(&format!(
-            "{CARD_SELECT}
-             WHERE (?1 IS NULL OR c.id < ?1)
-             ORDER BY c.id DESC
-             LIMIT ?2"
-        ))
-        .map_err(|e| e.to_string())?;
+
+    let sql = "
+        WITH ranked AS (
+            SELECT
+                c.id,
+                c.data,
+                c.created_at,
+                COALESCE(cs.due, c.created_at)   AS due,
+                COALESCE(cs.reps, 0)             AS reps,
+                COALESCE(cs.last_review, 0)      AS last_review,
+                COALESCE(cs.scheduled_days, 0)   AS scheduled_days,
+                CASE WHEN COALESCE(cs.reps, 0) = 0 THEN 0 ELSE 1 END AS bucket
+            FROM cards c
+            LEFT JOIN card_states cs ON cs.card_id = c.id
+        )
+        SELECT id, data, created_at, due, reps, last_review, scheduled_days
+        FROM ranked
+        WHERE (
+            ?1 IS NULL
+            OR bucket > (
+                SELECT CASE WHEN COALESCE(cs.reps, 0) = 0 THEN 0 ELSE 1 END
+                FROM cards c
+                LEFT JOIN card_states cs ON cs.card_id = c.id
+                WHERE c.id = ?2
+            )
+            OR (
+                bucket = (
+                    SELECT CASE WHEN COALESCE(cs.reps, 0) = 0 THEN 0 ELSE 1 END
+                    FROM cards c
+                    LEFT JOIN card_states cs ON cs.card_id = c.id
+                    WHERE c.id = ?2
+                )
+                AND (due > ?1 OR (due = ?1 AND id > ?2))
+            )
+        )
+        ORDER BY bucket ASC, due ASC, id ASC
+        LIMIT ?3
+    ";
+
+    let mut stmt = conn.prepare(sql).map_err(|e| e.to_string())?;
 
     let cards = stmt
-        .query_map(params![cursor, PAGE_SIZE], row_to_card)
+        .query_map(
+            params![
+                cursor.as_ref().map(|c| c.due),
+                cursor.as_ref().map(|c| c.id),
+                PAGE_SIZE,
+            ],
+            row_to_card,
+        )
         .map_err(|e| e.to_string())?
         .collect::<Result<Vec<_>, _>>()
         .map_err(|e| e.to_string())?;
