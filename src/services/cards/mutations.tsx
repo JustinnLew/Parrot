@@ -9,8 +9,8 @@ export function useSubmitRating() {
   return useMutation({
     mutationFn: ({ cardId, rating }: { cardId: number; rating: string }) =>
       invoke<Card>("submit_rating", { cardId, rating }),
-    onSuccess: (updated) => {
-      cardsQuery.update(qc, updated.id, () => updated);
+    onSuccess: () => {
+      qc.invalidateQueries({queryKey: cardsQuery.all()})
     },
   });
 }

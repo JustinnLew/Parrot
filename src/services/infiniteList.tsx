@@ -5,17 +5,18 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 
-export type Cursor = number | null;
 type WithId = { id: number };
 
-export function createInfiniteQuery<T extends WithId>({
+export function createInfiniteQuery<T extends WithId, C = number>({
   key,
   command,
+  getCursor = (item: T) => item.id as C,
 }: {
   key: string;
   command: string;
+  getCursor?: (item: T) => C;
 }) {
-  type Data = InfiniteData<T[], Cursor>;
+  type Data = InfiniteData<T[], C | null>;
 
   const all = () => [key] as const;
 
@@ -29,9 +30,9 @@ export function createInfiniteQuery<T extends WithId>({
           throw new Error(`${command} failed`);
         }
       },
-      initialPageParam: null as Cursor,
+      initialPageParam: null as C | null,
       getNextPageParam: (lastPage) =>
-        lastPage.length > 0 ? lastPage[lastPage.length - 1].id : undefined,
+        lastPage.length > 0 ? getCursor(lastPage[lastPage.length - 1]) : undefined,
       staleTime: Infinity,
     });
 
@@ -49,7 +50,7 @@ export function createInfiniteQuery<T extends WithId>({
     qc.setQueryData<Data>(infinite().queryKey, (old) => {
       if (!old) return old;
       const pages: T[][] = [];
-      const pageParams: Cursor[] = [];
+      const pageParams: (C | null)[] = [];
       old.pages.forEach((page, i) => {
         const next = page.filter((item) => item.id !== id);
         // Drop emptied pages: an empty last page would flip hasNextPage to false
@@ -79,4 +80,4 @@ export function createInfiniteQuery<T extends WithId>({
   return { all, infinite, prepend, remove, update };
 }
 
-export type PagedQuery<T extends WithId> = ReturnType<typeof createInfiniteQuery<T>>;
+export type PagedQuery<T extends WithId, C> = ReturnType<typeof createInfiniteQuery<T, C>>;

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
-import { Cursor, PagedQuery } from "./infiniteList";
+import { PagedQuery } from "./infiniteList";
 
 type WithId = { id: number };
 
 const HIGHLIGHT = ["ring-2", "ring-highlight"];
 
-function flattenUnique<T extends WithId>(data: InfiniteData<T[], Cursor>): T[] {
+function flattenUnique<T extends WithId>(data: InfiniteData<T[], unknown>): T[] {
   const seen = new Set<number>();
   return data.pages.flat().filter((i) => {
     if (seen.has(i.id)) return false;
@@ -15,8 +15,8 @@ function flattenUnique<T extends WithId>(data: InfiniteData<T[], Cursor>): T[] {
   });
 }
 
-export function useInfiniteList<T extends WithId>(
-  paged: PagedQuery<T>,
+export function useInfiniteList<T extends WithId, C>(
+  paged: PagedQuery<T, C>,
   { idPrefix }: { idPrefix: string }
 ) {
   const qc = useQueryClient();
