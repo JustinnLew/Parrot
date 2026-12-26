@@ -104,7 +104,7 @@ export default function QuickTranslate() {
         {expanded && (
           <ul className="mt-2 space-y-2 border-t border-white/10 pt-2">
             {shown.options.map((option, i) => i !== picked && (
-              <li key={i}>
+              <li key={option}>
                 <Phrase text={option} lang={target}>
                   <button type="button" lang={target} title="Use this translation"
                     onClick={() => { setPicked(i); setStatus("idle"); }}
