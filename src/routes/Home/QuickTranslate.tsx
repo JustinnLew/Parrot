@@ -10,7 +10,6 @@ import { speak } from "@/helpers/tts/webSpeech";
 import { useCardCreate } from "@/services/cards/mutations";
 import { CardData } from "@/services/cards/types";
 
-// Matches the Rust TranslationPair struct, which has no id.
 type IncomingPair = {
   source_text: string;
   translations: string[];
@@ -54,9 +53,7 @@ function ResultCard({ result, onRemove }: { result: Result; onRemove: () => void
     setStatus("saving");
     setError("");
     try {
-      // The chosen translation goes first, followed by the alternatives.
       const chosen = [main, ...result.options.filter((_, i) => i !== picked)];
-      // Reversed cards have one answer: the original text.
       const data: CardData = reversed
         ? { kind: "translation", source_text: main, source_lang: target, target_lang: source, translations: [result.text], note: result.note }
         : { kind: "translation", source_text: result.text, source_lang: source, target_lang: target, translations: chosen, note: result.note };
@@ -132,7 +129,6 @@ export default function QuickTranslate() {
   const [error, setError] = useState("");
   const requestRef = useRef(0);
 
-  // Replaces the cards with one per pair that has a translation.
   function show(pairs: IncomingPair[]) {
     const usable = pairs.filter((p) => p.translations.length > 0);
     if (!usable.length) return;
@@ -146,7 +142,7 @@ export default function QuickTranslate() {
     })));
   }
 
-  // OCR and keyboard snippets pushed from the backend.
+  // OCR and keyboard snippets
   useEffect(() => {
     const unlisten = listen<IncomingPair[]>("translations-added", (e) => {
       requestRef.current++;
