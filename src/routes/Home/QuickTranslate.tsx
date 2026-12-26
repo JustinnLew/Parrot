@@ -40,7 +40,7 @@ export default function QuickTranslate() {
   const [reversed, setReversed] = useState(false);
   const [status, setStatus] = useState<"idle" | "translating" | "saving" | "saved">("idle");
   const [error, setError] = useState("");
-  const request = useRef(0);
+  const requestRef = useRef(0);
   if (!settings) return null;
 
   const { source_lang: source, target_lang: target } = settings;
@@ -51,19 +51,19 @@ export default function QuickTranslate() {
   async function translate() {
     const line = text.trim();
     if (!line) return;
-    const id = ++request.current;
+    const id = ++requestRef.current;
     setStatus("translating");
     setError("");
     try {
       const options = await invoke<string[]>("translate_text", { line, sourceLang: source, targetLang: target });
-      if (id !== request.current) return;
+      if (id !== requestRef.current) return;
       setResult({ text: line, source, target, options });
       setPicked(0);
       setExpanded(false);
       setReversed(false);
       setStatus("idle");
     } catch (e) {
-      if (id !== request.current) return;
+      if (id !== requestRef.current) return;
       setError(`Couldn’t translate. ${String(e)}`);
       setStatus("idle");
     }
@@ -71,7 +71,7 @@ export default function QuickTranslate() {
 
   async function createCard() {
     if (!shown || !main) return;
-    const id = request.current;
+    const id = requestRef.current;
     setStatus("saving");
     setError("");
     try {
@@ -82,9 +82,9 @@ export default function QuickTranslate() {
         ? { kind: "translation", source_text: main, source_lang: target, target_lang: source, translations: [shown.text], note: null }
         : { kind: "translation", source_text: shown.text, source_lang: source, target_lang: target, translations: chosen, note: null };
       await createTranslationCard(data);
-      if (id === request.current) setStatus("saved");
+      if (id === requestRef.current) setStatus("saved");
     } catch (e) {
-      if (id !== request.current) return;
+      if (id !== requestRef.current) return;
       setError(`Couldn’t create the card. ${String(e)}`);
       setStatus("idle");
     }
