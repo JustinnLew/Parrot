@@ -5,7 +5,7 @@ use tauri::State;
 
 use crate::sqlite::{
     Db,
-    cards::{CARD_SELECT, Card, card_from_pair, get_card, insert_card, row_to_card},
+    cards::{CARD_SELECT, Card, get_card, row_to_card},
 };
 
 const PAGE_SIZE: i64 = 5;
@@ -104,32 +104,6 @@ pub async fn deck_delete(db: State<'_, Db>, deck_id: i64) -> Result<(), String> 
         return Err("Deck not found".into());
     }
     Ok(())
-}
-
-/// Snapshots each pair into a `translation` card at the end of the deck.
-#[tauri::command]
-pub async fn deck_add_pairs(
-    db: State<'_, Db>,
-    deck_id: i64,
-    pair_ids: Vec<i64>,
-) -> Result<DeckCardsAdded, String> {
-    let mut conn = db.0.lock().map_err(|e| e.to_string())?;
-    let tx = conn.transaction().map_err(|e| e.to_string())?;
-
-    let mut new_ids = Vec::with_capacity(pair_ids.len());
-    for pair_id in pair_ids {
-        let data = card_from_pair(&tx, pair_id)?;
-        new_ids.push(insert_card(&tx, deck_id, &data)?);
-    }
-
-    let cards = new_ids
-        .into_iter()
-        .map(|id| get_card(&tx, id))
-        .collect::<Result<Vec<_>, _>>()?;
-    let deck = get_deck(&tx, deck_id)?;
-
-    tx.commit().map_err(|e| e.to_string())?;
-    Ok(DeckCardsAdded { deck, cards })
 }
 
 /// Adds existing cards to the end of a deck. Cards already in the deck are skipped.

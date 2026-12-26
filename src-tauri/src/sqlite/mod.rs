@@ -19,17 +19,6 @@ pub fn init(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         PRAGMA journal_mode = WAL;
         BEGIN;
 
-
-        CREATE TABLE IF NOT EXISTS pairs (
-            id              INTEGER PRIMARY KEY,
-            source_text     TEXT NOT NULL,
-            translations    TEXT NOT NULL,
-            source_lang     TEXT NOT NULL,
-            target_lang     TEXT NOT NULL,
-            created_at      INTEGER NOT NULL,
-            note            TEXT
-        );
-
         CREATE TABLE IF NOT EXISTS decks (
             id              INTEGER PRIMARY KEY,
             title           TEXT NOT NULL,

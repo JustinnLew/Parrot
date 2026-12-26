@@ -116,62 +116,6 @@ pub fn get_card(conn: &Connection, card_id: i64) -> Result<Card, String> {
         .ok_or_else(|| format!("Card {card_id} not found"))
 }
 
-/// Appends a card to the end of a deck.
-pub fn insert_card(conn: &Connection, deck_id: i64, data: &CardData) -> Result<i64, String> {
-    data.validate()?;
-    let payload = serde_json::to_string(data).map_err(|e| e.to_string())?;
-    conn.execute(
-        "INSERT INTO cards (data, created_at) VALUES (?1, unixepoch())",
-        params![payload],
-    )
-    .map_err(|e| e.to_string())?;
-    let card_id = conn.last_insert_rowid();
-
-    conn.execute(
-        "INSERT INTO card_decks (card_id, deck_id, position)
-         VALUES (?1, ?2, (SELECT COALESCE(MAX(position), -1) + 1
-                          FROM card_decks WHERE deck_id = ?2))",
-        params![card_id, deck_id],
-    )
-    .map_err(|e| e.to_string())?;
-    Ok(card_id)
-}
-
-/// Snapshots a pair into a translation card payload
-pub fn card_from_pair(conn: &Connection, pair_id: i64) -> Result<CardData, String> {
-    let mut stmt = conn
-        .prepare_cached(
-            "SELECT source_text, source_lang, target_lang, translations, note
-             FROM pairs WHERE id = ?1",
-        )
-        .map_err(|e| e.to_string())?;
-    let (source_text, source_lang, target_lang, translations, note) = stmt
-        .query_row(params![pair_id], |r| {
-            Ok((
-                r.get::<_, String>(0)?,
-                r.get::<_, String>(1)?,
-                r.get::<_, String>(2)?,
-                r.get::<_, String>(3)?,
-                r.get::<_, Option<String>>(4)?,
-            ))
-        })
-        .optional()
-        .map_err(|e| e.to_string())?
-        .ok_or_else(|| format!("Pair {pair_id} not found"))?;
-
-    // `pairs.translations` is stored as a JSON array of strings
-    let translations = serde_json::from_str::<Vec<String>>(&translations)
-        .map_err(|e| format!("Pair {pair_id} has malformed translations: {e}"))?;
-
-    Ok(CardData::Translation {
-        source_text,
-        source_lang,
-        target_lang,
-        translations,
-        note,
-    })
-}
-
 /// Replaces a card's payload. The kind can't change: a mismatch is rejected.
 #[tauri::command]
 pub async fn card_edit(db: State<'_, Db>, card_id: i64, data: CardData) -> Result<Card, String> {
