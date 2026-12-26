@@ -5,7 +5,7 @@ import { MotionConfig, motion } from "motion/react";
 import { Tab } from "@/routes/Main";
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: "pairs", label: "Pairs" },
+  { id: "home", label: "Home" },
   { id: "decks", label: "Decks" },
   { id: "cards", label: "Cards"}
 ];

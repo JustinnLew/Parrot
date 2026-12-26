@@ -2,12 +2,12 @@ import { useState } from "react";
 import Decks from "./Deck/Decks";
 import Cards from "./Card/Cards";
 import NavBar from "@/components/NavBar";
-import Pairs from "./Pair/Pairs";
+import Home from "./Home/Home";
 
-export type Tab = "pairs" | "decks" | "stats" | "cards";
+export type Tab = "home" | "decks" | "stats" | "cards";
 
 export default function Main() {
-  const [tab, setTab] = useState<Tab>("pairs");
+  const [tab, setTab] = useState<Tab>("home");
 
   return (
     <main className="h-screen w-screen p-1.5 text-cyan-100">
@@ -17,7 +17,7 @@ export default function Main() {
 
         <NavBar tab={tab} setTab={setTab} />
 
-        <Pairs visible={tab == "pairs"} />
+        <Home visible={tab == "home"} />
         <Decks visible={tab == "decks"} />
         <Cards visible={tab == "cards"} />
       </div>

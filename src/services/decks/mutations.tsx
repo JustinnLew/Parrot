@@ -66,15 +66,6 @@ export function useDeckAddCard() {
   });
 }
 
-export function useDeckAddPairs() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (v: { deckId: number; pairIds: number[] }) =>
-      invoke<DeckCardsAdded>("deck_add_pairs", v),
-    onSuccess: (result) => applyAdded(qc, result, { cardsList: "prepend" }),
-  });
-}
-
 export function useDeckRemoveCard() {
   const qc = useQueryClient();
   return useMutation({
