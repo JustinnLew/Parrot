@@ -7,8 +7,15 @@ export default function Home({ visible }: { visible: boolean }) {
   const [selected, setSelected] = useState<Selection | null>(null);
 
   return (
-    <div className={`relative flex min-h-0 flex-1 flex-col ${visible ? "" : "hidden"}`}>
-      {selected && <EntryReview {...selected} onClose={() => setSelected(null)} />}
+    <div
+      className={`flex flex-col ${
+        visible ? "relative min-h-0 flex-1" : "invisible absolute inset-0"
+      }`}
+    >
+      {selected && <EntryReview {...selected} onClose={() => {
+        setSelected(null)
+        speechSynthesis.cancel()
+      }} />}
 
       <div
         className={`flex flex-col gap-4 overflow-y-scroll scroll-glass px-4 pb-2 pt-1 ${
