@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { Dispatch, SetStateAction, useState, type ReactNode } from "react";
 import { getReadingProvider } from "@/helpers/readings";
 import { speak } from "@/helpers/tts/webSpeech";
 import { Eye, EyeOff, Play } from "lucide-react";
@@ -6,10 +6,21 @@ import { Card } from "@/services/cards/types";
 
 type Variant = "compact" | "review";
 
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
+/** A card's content without scheduling fields, so unsaved cards can be previewed. */
+export type DisplayCard = DistributiveOmit<
+  Card,
+  "created_at" | "due" | "reps" | "last_review" | "scheduled_days"
+>;
+
 const face =
   "absolute inset-0 flex flex-col overflow-hidden rounded-2xl border border-white/10 " +
   "px-3 py-2 text-center backface-hidden transition-colors group-hover:border-white/40";
 const scroller = "scroll-glass flex min-h-0 flex-1 flex-col overflow-y-auto";
+const iconButton =
+  "cursor-pointer rounded-md p-1 text-cyan-200/60 transition-colors hover:bg-white/10 " +
+  "hover:text-cyan-100 focus-visible:outline-2 focus-visible:outline-cyan-300/60";
 
 function Side({
   text,
@@ -17,16 +28,22 @@ function Side({
   large,
   tone,
   children,
+  showRead = false,
+  active,
 }: {
   text: string;
   lang: string;
   large: boolean;
   tone: string;
   children?: ReactNode;
+  showRead?: boolean;
+  active: boolean;
 }) {
-  const [showReadings, setShowReadings] = useState<boolean>(false);
+  const [showReadings, setShowReadings] = useState<boolean>(showRead);
   const provider = showReadings ? getReadingProvider(lang) : undefined;
   const reading = provider ? provider.annotate(text) : null;
+
+  if (active) speak(text, lang, undefined, 500)
 
   return (
     <span className="my-auto flex flex-col gap-1">
@@ -34,7 +51,7 @@ function Side({
         <button
           type="button"
           aria-label={showReadings ? "Hide readings" : "Show readings"}
-          className="..."
+          className={iconButton}
           onClick={(e) => { setShowReadings(!showReadings); e.stopPropagation(); }}
         >
           {showReadings ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
@@ -42,7 +59,7 @@ function Side({
         <button
           type="button"
           aria-label="Play pronunciation"
-          className="..."
+          className={iconButton}
           onClick={(e) => { speak(text, lang); e.stopPropagation(); }}
         >
           <Play className="size-4" />
@@ -64,12 +81,15 @@ function FlipCard({
   front,
   back,
   meta,
+  flipped,
+  setFlipped,
 }: {
   front: ReactNode;
   back: ReactNode;
   meta?: ReactNode;
+  flipped: boolean;
+  setFlipped: Dispatch<SetStateAction<boolean>>
 }) {
-  const [flipped, setFlipped] = useState(false);
 
   return (
     <div
@@ -118,17 +138,22 @@ function FlipCard({
 export default function CardDisplay({
   card,
   variant = "compact",
+  showRead = false
 }: {
-  card: Card;
+  card: DisplayCard;
   variant?: Variant;
+  showRead?: boolean;
 }) {
   const review = variant === "review";
-   switch (card.kind) {
+  const [flipped, setFlipped] = useState(false);
+  switch (card.kind) {
     case "translation": {
-      const main = card.translations[0];
+      const [main, ...others] = card.translations;
 
       return (
         <FlipCard
+          flipped={flipped}
+          setFlipped={setFlipped}
           key={card.id}
           meta={`${card.source_lang} → ${card.target_lang}`}
           front={
@@ -137,15 +162,25 @@ export default function CardDisplay({
               lang={card.source_lang}
               large={review}
               tone="text-cyan-100/80"
+              showRead={showRead}
+              active={!flipped}
             />
           }
           back={
-            <Side
-              text={main}
-              lang={card.target_lang}
-              large={review}
-              tone="text-white"
-            >
+            <Side text={main} lang={card.target_lang} large={review} tone="text-white"
+              showRead={showRead} active={false}>
+              {/* The full detail is only shown where there is room for it. */}
+              {review && card.note && (
+                <span className="text-lg leading-snug text-cyan-200/80">{card.note}</span>
+              )}
+              {review && others.length > 0 && (
+                <span className="mt-3 flex flex-col gap-1.5 border-t border-white/10 pt-3 text-sm text-white/70">
+                  {others.map((t, i) => (
+                    //eslint-disable-next-line @eslint-react/no-array-index-key
+                    <span key={i}>{t}</span>
+                  ))}
+                </span>
+              )}
             </Side>
           }
         />
@@ -154,6 +189,9 @@ export default function CardDisplay({
     case "custom":
       return (
         <FlipCard
+          flipped={flipped}
+          setFlipped={setFlipped}
+          key={card.id}
           front={
             <span className="my-auto">
               <span

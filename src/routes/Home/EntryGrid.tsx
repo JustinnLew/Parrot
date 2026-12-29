@@ -1,0 +1,69 @@
+import { EntryStatus, EntrySummary, useEntries } from "@/services/dictionaries/api";
+
+const GRID = "grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2";
+
+const STATUS: Record<EntryStatus, { border: string; text: string }> = {
+  none: { border: "border-white/10", text: "" },
+  new: { border: "border-cyan-400/70", text: "new" },
+  due: { border: "border-amber-400/70", text: "due" },
+  overdue: { border: "border-red-400/70", text: "overdue" },
+  good: { border: "border-green-400/70", text: "good" },
+};
+
+export default function EntryGrid({
+  sectionId,
+  onSelect,
+}: {
+  sectionId: number;
+  onSelect: (entry: EntrySummary) => void;
+}) {
+  const { data: entries, isPending, isError, refetch } = useEntries(sectionId);
+
+  if (isPending) {
+    return (
+      <div role="status" className={GRID}>
+        <span className="sr-only">Loading words…</span>
+        {Array.from({ length: 12 }, (_, i) => (
+          <div key={i} className="h-14 animate-pulse rounded-lg bg-white/5 motion-reduce:animate-none" />
+        ))}
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div role="alert" className="flex items-center gap-3 text-xs text-red-200">
+        Couldn't load these words.
+        <button type="button" onClick={() => refetch()} className="cursor-pointer underline">
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  if (entries.length === 0) {
+    return <p className="text-xs text-white/40">This section has no words.</p>;
+  }
+
+  return (
+    <div className={GRID}>
+      {entries.map((entry) => {
+        const status = STATUS[entry.status];
+        return (
+          <button
+            key={entry.id}
+            type="button"
+            title={entry.label}
+            aria-label={status.text ? `${entry.label}, ${status.text}` : entry.label}
+            onClick={() => onSelect(entry)}
+            className={`h-14 cursor-pointer truncate rounded-lg border bg-white/3 px-1 text-lg text-cyan-50
+              transition-colors [content-visibility:auto] hover:bg-white/8
+              focus-visible:outline-2 focus-visible:outline-cyan-300/60 ${status.border}`}
+          >
+            {entry.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
