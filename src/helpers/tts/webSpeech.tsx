@@ -11,7 +11,7 @@ export function hasVoice(lang: string) {
   return voices.some((v) => v.lang.toLowerCase().startsWith(tag.slice(0, 2)));
 }
 
-export function speak(text: string, lang: string, rate = 0.9) {
+export function speak(text: string, lang: string, rate = 0.8, delay = 150) {
   const tag = BCP47[lang] ?? lang;
   const u = new SpeechSynthesisUtterance(text);
   u.lang = tag;
@@ -23,5 +23,5 @@ export function speak(text: string, lang: string, rate = 0.9) {
   setTimeout(() => {
     speechSynthesis.cancel();
     speechSynthesis.speak(u);
-  }, 150)
+  }, delay)
 }
