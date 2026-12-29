@@ -1,0 +1,213 @@
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use rusqlite::{OptionalExtension, Params, Row, params};
+use serde::Serialize;
+use serde_json::{Value, json};
+use tauri::State;
+
+use super::Db;
+
+const OVERDUE_AFTER: i64 = 86_400;
+
+fn now() -> Result<i64, String> {
+    let elapsed = SystemTime::now().duration_since(UNIX_EPOCH).map_err(err)?;
+    Ok(elapsed.as_secs() as i64)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Dictionary {
+    id: i64,
+    code: String,
+    title: String,
+    source_lang: String,
+    target_lang: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Section {
+    id: i64,
+    dictionary_id: i64,
+    key: String,
+    title: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EntrySummary {
+    id: i64,
+    label: String,
+    card_id: Option<i64>,
+    /// "none" (untracked or not due yet), "new", "due" or "overdue"
+    status: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Entry {
+    id: i64,
+    key: String,
+    kind: String,
+    label: String,
+    data: Value,
+    card_id: Option<i64>,
+}
+
+fn err(e: impl std::fmt::Display) -> String {
+    e.to_string()
+}
+
+fn list<T>(
+    db: &Db,
+    sql: &str,
+    args: impl Params,
+    map: impl FnMut(&Row) -> rusqlite::Result<T>,
+) -> Result<Vec<T>, String> {
+    let conn = db.0.lock().map_err(err)?;
+    let mut stmt = conn.prepare(sql).map_err(err)?;
+    let rows = stmt.query_map(args, map).map_err(err)?;
+    rows.collect::<rusqlite::Result<_>>().map_err(err)
+}
+
+#[tauri::command]
+pub fn dict_list(db: State<Db>) -> Result<Vec<Dictionary>, String> {
+    list(
+        &db,
+        "SELECT id, code, title, source_lang, target_lang FROM dictionaries ORDER BY title",
+        [],
+        |r| {
+            Ok(Dictionary {
+                id: r.get(0)?,
+                code: r.get(1)?,
+                title: r.get(2)?,
+                source_lang: r.get(3)?,
+                target_lang: r.get(4)?,
+            })
+        },
+    )
+}
+
+#[tauri::command]
+pub fn dict_sections(db: State<Db>, dictionary_id: i64) -> Result<Vec<Section>, String> {
+    list(
+        &db,
+        "SELECT id, dictionary_id, key, title FROM sections
+         WHERE dictionary_id = ?1 ORDER BY position, id",
+        [dictionary_id],
+        |r| {
+            Ok(Section {
+                id: r.get(0)?,
+                dictionary_id: r.get(1)?,
+                key: r.get(2)?,
+                title: r.get(3)?,
+            })
+        },
+    )
+}
+
+#[tauri::command]
+pub fn dict_entries(db: State<Db>, section_id: i64) -> Result<Vec<EntrySummary>, String> {
+    list(
+        &db,
+        "SELECT e.id, e.label, e.card_id,
+                CASE
+                    WHEN e.card_id IS NULL THEN 'none'
+                    WHEN s.card_id IS NULL THEN 'new'
+                    WHEN s.due <= ?2 - ?3 THEN 'overdue'
+                    WHEN s.due <= ?2 THEN 'due'
+                    ELSE 'none'
+                END
+         FROM entries e
+         LEFT JOIN card_states s ON s.card_id = e.card_id
+         WHERE e.section_id = ?1
+         ORDER BY e.id",
+        params![section_id, now()?, OVERDUE_AFTER],
+        |r| {
+            Ok(EntrySummary {
+                id: r.get(0)?,
+                label: r.get(1)?,
+                card_id: r.get(2)?,
+                status: r.get(3)?,
+            })
+        },
+    )
+}
+
+#[tauri::command]
+pub fn dict_entry(db: State<Db>, entry_id: i64) -> Result<Entry, String> {
+    let conn = db.0.lock().map_err(err)?;
+    let (key, kind, label, data, card_id): (String, String, String, String, Option<i64>) = conn
+        .query_row(
+            "SELECT key, kind, label, data, card_id FROM entries WHERE id = ?1",
+            [entry_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+        )
+        .map_err(err)?;
+    Ok(Entry {
+        id: entry_id,
+        key,
+        kind,
+        label,
+        data: serde_json::from_str(&data).map_err(err)?,
+        card_id,
+    })
+}
+
+/// Builds `cards.data`. Change this to match the shape your `pairs` module expects.
+fn card_data(kind: &str, label: &str, data: &Value) -> Result<Value, String> {
+    match kind {
+        "pair" => {
+            let meanings: Vec<&str> = data["translations"]
+                .as_array()
+                .ok_or("pair entry has no translations")?
+                .iter()
+                .filter_map(Value::as_str)
+                .collect();
+            Ok(json!({
+                "kind": "pair",
+                "front": label,
+                "back": meanings.join("; "),
+                "reading": data["reading"],
+            }))
+        }
+        other => Err(format!("unsupported card kind: {other}")),
+    }
+}
+
+/// Creates the card for an entry, or returns the one it already has.
+#[tauri::command]
+pub fn dict_track(db: State<Db>, entry_id: i64) -> Result<i64, String> {
+    let mut conn = db.0.lock().map_err(err)?;
+    let tx = conn.transaction().map_err(err)?;
+
+    let (kind, label, data, card_id): (String, String, String, Option<i64>) = tx
+        .query_row(
+            "SELECT kind, label, data, card_id FROM entries WHERE id = ?1",
+            [entry_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )
+        .optional()
+        .map_err(err)?
+        .ok_or("entry not found")?;
+
+    if let Some(id) = card_id {
+        return Ok(id);
+    }
+
+    let data: Value = serde_json::from_str(&data).map_err(err)?;
+    let card = card_data(&kind, &label, &data)?;
+    tx.execute(
+        "INSERT INTO cards (data, created_at) VALUES (?1, unixepoch())",
+        [card.to_string()],
+    )
+    .map_err(err)?;
+    let id = tx.last_insert_rowid();
+    tx.execute(
+        "UPDATE entries SET card_id = ?1 WHERE id = ?2",
+        params![id, entry_id],
+    )
+    .map_err(err)?;
+    tx.commit().map_err(err)?;
+    Ok(id)
+}
