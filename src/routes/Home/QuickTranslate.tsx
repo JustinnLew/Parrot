@@ -60,7 +60,7 @@ function ResultCard({ result, onRemove }: { result: Result; onRemove: () => void
       await createTranslationCard(data);
       setStatus("saved");
     } catch (e) {
-      setError(`Couldn’t create the card. ${String(e)}`);
+      setError(`Couldn't create the card. ${String(e)}`);
       setStatus("idle");
     }
   }
@@ -168,7 +168,7 @@ export default function QuickTranslate() {
       show([{ source_text: line, translations, source_lang: source, target_lang: target, created_at: Date.now(), note: null }]);
     } catch (e) {
       if (id !== requestRef.current) return;
-      setError(`Couldn’t translate. ${String(e)}`);
+      setError(`Couldn't translate. ${String(e)}`);
     }
     setTranslating(false);
     setText("");
