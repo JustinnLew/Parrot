@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
 import type { Card, CardData } from "./types";
 import { cardsQuery } from "./useCardList";
+import { dictionaryQueries } from "../dictionaries/api";
 
 export function useSubmitRating() {
   const qc = useQueryClient();
@@ -11,6 +12,7 @@ export function useSubmitRating() {
       invoke<Card>("submit_rating", { cardId, rating }),
     onSuccess: () => {
       qc.invalidateQueries({queryKey: cardsQuery.all()})
+      qc.invalidateQueries({ queryKey: dictionaryQueries.allEntries() });
     },
   });
 }
