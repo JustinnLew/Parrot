@@ -54,6 +54,7 @@ pub fn run() {
             sqlite::cards::card_list,
             sqlite::cards::card_delete,
             sqlite::cards::card_create,
+            sqlite::cards::card_get,
             sqlite::dictionaries::dict_entries,
             sqlite::dictionaries::dict_entry,
             sqlite::dictionaries::dict_list,

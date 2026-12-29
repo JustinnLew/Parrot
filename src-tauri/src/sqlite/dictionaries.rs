@@ -2,10 +2,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use rusqlite::{OptionalExtension, Params, Row, params};
 use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 use tauri::State;
 
-use super::Db;
+use super::{Db, cards::CardData};
 
 const OVERDUE_AFTER: i64 = 86_400;
 
@@ -71,7 +71,7 @@ fn list<T>(
 }
 
 #[tauri::command]
-pub fn dict_list(db: State<Db>) -> Result<Vec<Dictionary>, String> {
+pub async fn dict_list(db: State<'_, Db>) -> Result<Vec<Dictionary>, String> {
     list(
         &db,
         "SELECT id, code, title, source_lang, target_lang FROM dictionaries ORDER BY title",
@@ -89,7 +89,7 @@ pub fn dict_list(db: State<Db>) -> Result<Vec<Dictionary>, String> {
 }
 
 #[tauri::command]
-pub fn dict_sections(db: State<Db>, dictionary_id: i64) -> Result<Vec<Section>, String> {
+pub async fn dict_sections(db: State<'_, Db>, dictionary_id: i64) -> Result<Vec<Section>, String> {
     list(
         &db,
         "SELECT id, dictionary_id, key, title FROM sections
@@ -107,7 +107,7 @@ pub fn dict_sections(db: State<Db>, dictionary_id: i64) -> Result<Vec<Section>, 
 }
 
 #[tauri::command]
-pub fn dict_entries(db: State<Db>, section_id: i64) -> Result<Vec<EntrySummary>, String> {
+pub async fn dict_entries(db: State<'_, Db>, section_id: i64) -> Result<Vec<EntrySummary>, String> {
     list(
         &db,
         "SELECT e.id, e.label, e.card_id,
@@ -135,7 +135,7 @@ pub fn dict_entries(db: State<Db>, section_id: i64) -> Result<Vec<EntrySummary>,
 }
 
 #[tauri::command]
-pub fn dict_entry(db: State<Db>, entry_id: i64) -> Result<Entry, String> {
+pub async fn dict_entry(db: State<'_, Db>, entry_id: i64) -> Result<Entry, String> {
     let conn = db.0.lock().map_err(err)?;
     let (key, kind, label, data, card_id): (String, String, String, String, Option<i64>) = conn
         .query_row(
@@ -154,38 +154,66 @@ pub fn dict_entry(db: State<Db>, entry_id: i64) -> Result<Entry, String> {
     })
 }
 
-/// Builds `cards.data`. Change this to match the shape your `pairs` module expects.
-fn card_data(kind: &str, label: &str, data: &Value) -> Result<Value, String> {
+/// Maps a dictionary entry onto one of the app's card kinds.
+fn card_data(
+    kind: &str,
+    label: String,
+    data: &Value,
+    source_lang: String,
+    target_lang: String,
+) -> Result<CardData, String> {
     match kind {
         "pair" => {
-            let meanings: Vec<&str> = data["translations"]
+            let translations = data["translations"]
                 .as_array()
-                .ok_or("pair entry has no translations")?
+                .ok_or("entry has no translations")?
                 .iter()
                 .filter_map(Value::as_str)
+                .map(String::from)
                 .collect();
-            Ok(json!({
-                "kind": "pair",
-                "front": label,
-                "back": meanings.join("; "),
-                "reading": data["reading"],
-            }))
+            Ok(CardData::Translation {
+                source_text: label,
+                source_lang,
+                target_lang,
+                translations,
+                note: data["reading"].as_str().map(String::from),
+            })
         }
-        other => Err(format!("unsupported card kind: {other}")),
+        other => Err(format!("unsupported entry kind: {other}")),
     }
 }
 
 /// Creates the card for an entry, or returns the one it already has.
 #[tauri::command]
-pub fn dict_track(db: State<Db>, entry_id: i64) -> Result<i64, String> {
+pub async fn dict_track(db: State<'_, Db>, entry_id: i64) -> Result<i64, String> {
     let mut conn = db.0.lock().map_err(err)?;
     let tx = conn.transaction().map_err(err)?;
 
-    let (kind, label, data, card_id): (String, String, String, Option<i64>) = tx
+    let (kind, label, data, card_id, source_lang, target_lang): (
+        String,
+        String,
+        String,
+        Option<i64>,
+        String,
+        String,
+    ) = tx
         .query_row(
-            "SELECT kind, label, data, card_id FROM entries WHERE id = ?1",
+            "SELECT e.kind, e.label, e.data, e.card_id, d.source_lang, d.target_lang
+             FROM entries e
+             JOIN sections s ON s.id = e.section_id
+             JOIN dictionaries d ON d.id = s.dictionary_id
+             WHERE e.id = ?1",
             [entry_id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            |r| {
+                Ok((
+                    r.get(0)?,
+                    r.get(1)?,
+                    r.get(2)?,
+                    r.get(3)?,
+                    r.get(4)?,
+                    r.get(5)?,
+                ))
+            },
         )
         .optional()
         .map_err(err)?
@@ -196,10 +224,12 @@ pub fn dict_track(db: State<Db>, entry_id: i64) -> Result<i64, String> {
     }
 
     let data: Value = serde_json::from_str(&data).map_err(err)?;
-    let card = card_data(&kind, &label, &data)?;
+    let card = card_data(&kind, label, &data, source_lang, target_lang)?;
+    card.validate()?;
+
     tx.execute(
         "INSERT INTO cards (data, created_at) VALUES (?1, unixepoch())",
-        [card.to_string()],
+        params![card],
     )
     .map_err(err)?;
     let id = tx.last_insert_rowid();

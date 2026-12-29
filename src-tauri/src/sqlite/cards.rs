@@ -116,6 +116,12 @@ pub fn get_card(conn: &Connection, card_id: i64) -> Result<Card, String> {
         .ok_or_else(|| format!("Card {card_id} not found"))
 }
 
+#[tauri::command]
+pub async fn card_get(db: State<'_, Db>, card_id: i64) -> Result<Card, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    get_card(&conn, card_id)
+}
+
 /// Replaces a card's payload. The kind can't change: a mismatch is rejected.
 #[tauri::command]
 pub async fn card_edit(db: State<'_, Db>, card_id: i64, data: CardData) -> Result<Card, String> {
