@@ -43,7 +43,7 @@ function Side({
   const provider = showReadings ? getReadingProvider(lang) : undefined;
   const reading = provider ? provider.annotate(text) : null;
 
-  if (active) speak(text, lang, undefined, 500)
+  if (active && showRead) speak(text, lang, undefined, 500)
 
   return (
     <span className="my-auto flex flex-col gap-1">
