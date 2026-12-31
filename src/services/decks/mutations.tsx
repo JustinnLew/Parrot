@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
-import type { Card, CardData } from "@/services/cards/types";
+import type { Card } from "@/services/cards/types";
 import { cardsQuery } from "@/services/cards/useCardList";
 import type { Deck } from "./types";
 import { deckCardsQuery, decksQuery } from "./useDeckList";
@@ -57,11 +57,11 @@ export function useDeckEditTitle() {
 }
 
 
-export function useDeckAddCard() {
+export function useDeckAddCards() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { deckId: number; data: CardData }) =>
-      invoke<DeckCardsAdded>("deck_add_card", v),
+    mutationFn: ({ deckId, cardIds }: { deckId: number; cardIds: number[] }) =>
+      invoke<DeckCardsAdded>("deck_add_cards", { deckId, cardIds }),
     onSuccess: (result) => applyAdded(qc, result, { cardsList: "skip" }),
   });
 }

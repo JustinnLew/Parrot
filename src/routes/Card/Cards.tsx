@@ -9,9 +9,11 @@ import ReviewCard from "./ReviewCard";
 import { useCardList } from "@/services/cards/useCardList";
 import { useCardDelete } from "@/services/cards/mutations";
 import NewCardModal from "@/components/modals/NewCardModal";
+import AddToDeckModal from "@/components/modals/AddToDeckModal";
 
 export default function Cards({ visible }: { visible: boolean }) {
     const [newOpen, setNewOpen] = useState<boolean>(false);
+    const [addToDeckOpen, setAddToDeckOpen] = useState<boolean>(false);
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const [multiSelect, setMultiSelect] = useState(false);
     const [checked, setChecked] = useState<Set<number>>(() => new Set());
@@ -19,6 +21,7 @@ export default function Cards({ visible }: { visible: boolean }) {
     const list = useCardList();
     const cardDelete = useCardDelete();
     const selected = list.items.find((c) => c.id === selectedId) ?? null;
+    const checkedIds = list.items.filter((c) => checked.has(c.id)).map((c) => c.id);
 
     const toggleChecked = useCallback((id: number) => {
         setChecked((prev) => {
@@ -39,27 +42,24 @@ export default function Cards({ visible }: { visible: boolean }) {
         setChecked(new Set());
     };
 
-    const handleDelete = () => {
-        const present = new Set(list.items.map((c) => c.id));
-        const ids = [...checked].filter((id) => present.has(id));
-        if (ids.length === 0) return;
-
-        cardDelete.mutate(ids, {
-            onSuccess: () => {
-                setChecked(new Set());
-                setMultiSelect(false);
-            },
-        });
+    const clearSelection = () => {
+        setChecked(new Set());
+        setMultiSelect(false);
     };
 
-        const cardText = (c: Card) => {
+    const handleDelete = () => {
+        if (checkedIds.length === 0) return;
+        cardDelete.mutate(checkedIds, { onSuccess: clearSelection });
+    };
+
+    const cardText = (c: Card) => {
         switch (c.kind) {
             case "translation":
-                return [c.source_text, ...c.translations, c.note ?? ""].join(" ")
+                return [c.source_text, ...c.translations, c.note ?? ""].join(" ");
             case "custom":
                 return `${c.front} ${c.back}`;
-            }
-    }
+        }
+    };
 
     return (
         <div className={`flex min-h-0 flex-1 flex-col ${visible ? "" : "hidden"}`}>
@@ -76,12 +76,20 @@ export default function Cards({ visible }: { visible: boolean }) {
                         onClick={toggleMultiSelect}
                     />
                     {multiSelect && (
-                        <ToolButton
-                            icon={Trash2}
-                            label={`Delete (${checked.size})`}
-                            onClick={handleDelete}
-                            disabled={checked.size === 0 || cardDelete.isPending}
-                        />
+                        <>
+                            <ToolButton
+                                icon={Trash2}
+                                label={`Delete (${checkedIds.length})`}
+                                onClick={handleDelete}
+                                disabled={checkedIds.length === 0 || cardDelete.isPending}
+                            />
+                            <ToolButton
+                                icon={Plus}
+                                label="Add to Deck"
+                                onClick={() => setAddToDeckOpen(true)}
+                                disabled={checkedIds.length === 0 || cardDelete.isPending}
+                            />
+                        </>
                     )}
                 </ToolBar>
                 <SearchBar
@@ -109,6 +117,12 @@ export default function Cards({ visible }: { visible: boolean }) {
                 <NewCardModal
                     open={newOpen}
                     onOpenChange={setNewOpen}
+                />
+                <AddToDeckModal
+                    open={addToDeckOpen}
+                    onOpenChange={setAddToDeckOpen}
+                    cardIds={checkedIds}
+                    onAdded={clearSelection}
                 />
             </div>
         </div>
