@@ -1,65 +1,75 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
-import { HomeIcon } from "lucide-react";
+import { ArrowBigRight, HomeIcon } from "lucide-react";
 import { ToolBar, ToolButton } from "../../components/ToolBar";
 import CardDisplay, { type DisplayCard } from "../Deck/CardDisplay";
 import type { Card } from "@/services/cards/types";
-import { dictionaryQueries, dictTrack, EntrySummary, useEntry } from "@/services/dictionaries/api";
+import { dictionaryQueries, dictSetSkip, dictTrack, QueueEntry, useEntry } from "@/services/dictionaries/api";
 import ReviewCard from "../Card/ReviewCard";
 import { cardsQuery } from "@/services/cards/useCardList";
 
-
-export default function EntryReview({
-  entry,
-  sourceLang,
-  targetLang,
+/** Steps through a queue of words. A single word is a queue of one. */
+export default function ReviewSession({
+  items,
   onClose,
 }: {
-  entry: EntrySummary;
-  sourceLang: string;
-  targetLang: string;
+  items: QueueEntry[];
   onClose: () => void;
 }) {
-  const [cardId, setCardId] = useState(entry.cardId);
+  // Copied once, so refetches after each rating can't reshuffle the session.
+  const [queue] = useState(items);
+  const [index, setIndex] = useState(0);
+  const onNext = index + 1 < queue.length ? () => setIndex(index + 1) : undefined;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {cardId === null ? (
-        <InitialReview
-          entryId={entry.id}
-          sourceLang={sourceLang}
-          targetLang={targetLang}
-          onTracked={setCardId}
-          onClose={onClose}
-        />
-      ) : (
-        <CardReview cardId={cardId} onClose={onClose} />
-      )}
+      <Step key={queue[index].id} item={queue[index]} onNext={onNext} onClose={onClose} />
     </div>
   );
 }
 
-function ReturnBar({ onClose }: { onClose: () => void }) {
+type StepProps = { item: QueueEntry; onNext?: () => void; onClose: () => void };
+
+function Step({ item, onNext, onClose }: StepProps) {
+  // Decided by the queue snapshot, so adding a word never opens its card.
+  return item.cardId === null ? (
+    <InitialReview item={item} onNext={onNext} onClose={onClose} />
+  ) : (
+    <CardReview cardId={item.cardId} onNext={onNext} onClose={onClose} />
+  );
+}
+
+function SessionBar({ onNext, onClose }: { onNext?: () => void; onClose: () => void }) {
   return (
     <ToolBar className="flex justify-between pb-2 pt-1">
       <ToolButton icon={HomeIcon} label="Return" onClick={onClose} />
+      {onNext && <ToolButton icon={ArrowBigRight} label="Next" onClick={onNext} />}
     </ToolBar>
   );
 }
 
-function CardReview({ cardId, onClose }: { cardId: number; onClose: () => void }) {
+function CardReview({
+  cardId,
+  onNext,
+  onClose,
+}: {
+  cardId: number;
+  onNext?: () => void;
+  onClose: () => void;
+}) {
   const { data: card, isError } = useQuery({
     queryKey: ["card-detail", cardId],
     queryFn: () => invoke<Card>("card_get", { cardId }),
     gcTime: 0, // always load the latest version of the card
   });
 
-  if (card) return <ReviewCard card={card} returnHome={onClose} />;
+  // ReviewCard advances with nextCard after a rating, or returns home on the last card.
+  if (card) return <ReviewCard card={card} nextCard={onNext} returnHome={onClose} />;
 
   return (
     <div className="px-4">
-      <ReturnBar onClose={onClose} />
+      <SessionBar onNext={onNext} onClose={onClose} />
       {isError ? (
         <p role="alert" className="text-sm text-red-200">Couldn't load this card.</p>
       ) : (
@@ -70,18 +80,12 @@ function CardReview({ cardId, onClose }: { cardId: number; onClose: () => void }
 }
 
 function InitialReview({
-  entryId,
-  sourceLang,
-  targetLang,
-  onTracked,
+  item,
+  onNext,
   onClose,
-}: {
-  entryId: number;
-  sourceLang: string;
-  targetLang: string;
-  onTracked: (cardId: number) => void;
-  onClose: () => void;
-}) {
+}: StepProps) {
+  const { id: entryId, sourceLang, targetLang } = item;
+  const ignored = item.status === "skip";
   const { data: entry, isError } = useEntry(entryId);
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
@@ -91,10 +95,24 @@ function InitialReview({
     setSaving(true);
     setFailed(false);
     try {
-      const cardId = await dictTrack(entryId);
+      await dictTrack(entryId);
       queryClient.invalidateQueries({ queryKey: dictionaryQueries.all() });
       queryClient.invalidateQueries({ queryKey: cardsQuery.all() });
-      onTracked(cardId);
+      (onNext ?? onClose)();
+    } catch {
+      setFailed(true);
+      setSaving(false);
+    }
+  };
+
+  // "I already know this" moves on; restoring an ignored word returns to the list.
+  const toggleIgnored = async () => {
+    setSaving(true);
+    setFailed(false);
+    try {
+      await dictSetSkip(entryId, !ignored);
+      queryClient.invalidateQueries({ queryKey: dictionaryQueries.all() });
+      (onNext ?? onClose)();
     } catch {
       setFailed(true);
       setSaving(false);
@@ -114,22 +132,22 @@ function InitialReview({
 
   return (
     <div className="relative flex min-h-0 w-full flex-1 flex-col px-4">
-      <ReturnBar onClose={onClose} />
+      <SessionBar onNext={onNext} onClose={onClose} />
 
       <section className="m-4 flex-1">
         {preview ? (
           <CardDisplay card={preview} variant="review" showRead={true} />
         ) : (
           <p role={isError ? "alert" : "status"} className="text-center text-sm text-white/40">
-            {isError ? "Couldn’t load this word." : "Loading word…"}
+            {isError ? "Couldn't load this word." : "Loading word…"}
           </p>
         )}
       </section>
 
-      <section className="mb-6 mt-3 w-full">
+      <section className="mb-6 mt-3 flex w-full flex-col gap-3">
         {failed && (
           <p role="alert" className="mb-2 text-center text-sm text-red-200">
-            Couldn't add this word. Try again.
+            Couldn't save that. Try again.
           </p>
         )}
         <button
@@ -142,7 +160,16 @@ function InitialReview({
             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40
             disabled:cursor-default disabled:opacity-50"
         >
-          {saving ? "Adding…" : "Add to review"}
+          {saving ? "Saving…" : "Add to review"}
+        </button>
+        <button
+          type="button"
+          disabled={!entry || saving}
+          onClick={toggleIgnored}
+          className="w-full cursor-pointer rounded-xl border border-white/10 py-2 text-sm text-white/60
+            hover:bg-white/6 focus-visible:outline-2 focus-visible:outline-cyan-300/60 disabled:opacity-50"
+        >
+          {ignored ? "Restore to Learn" : "I already know this"}
         </button>
       </section>
     </div>

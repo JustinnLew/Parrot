@@ -3,11 +3,12 @@ import { EntryStatus, EntrySummary, useEntries } from "@/services/dictionaries/a
 const GRID = "grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2";
 
 const STATUS: Record<EntryStatus, { border: string; text: string }> = {
-  none: { border: "border-white/10", text: "" },
-  new: { border: "border-cyan-400/70", text: "new" },
-  due: { border: "border-amber-400/70", text: "due" },
-  overdue: { border: "border-red-400/70", text: "overdue" },
-  good: { border: "border-green-400/70", text: "good" },
+  none:    { border: "border-white/10", text: "" },
+  skip:    { border: "border-white/10 opacity-40", text: "skipped" },
+  new:     { border: "border-green-400", text: "new" },
+  soon:    { border: "border-yellow-300", text: "due soon" },
+  overdue: { border: "border-red-500", text: "overdue" },
+  later:   { border: "border-white/25", text: "due later" },
 };
 
 export default function EntryGrid({
@@ -19,6 +20,7 @@ export default function EntryGrid({
 }) {
   const { data: entries, isPending, isError, refetch } = useEntries(sectionId);
 
+    console.log(entries)
   if (isPending) {
     return (
       <div role="status" className={GRID}>

@@ -27,6 +27,7 @@ export function useCardDelete() {
       variables.forEach((id) => {
         cardsQuery.remove(qc, id)
         // Chose not to remove from decks, can be refreshed by reopning deck
+        qc.invalidateQueries({ queryKey: dictionaryQueries.allEntries() })
       })
     }
   })

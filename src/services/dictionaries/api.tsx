@@ -1,5 +1,7 @@
-import { queryOptions, skipToken, useQuery } from "@tanstack/react-query";
+import { queryOptions, skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
+import type { Card } from "../cards/types";
+import { cardsQuery } from "../cards/useCardList";
 
 export type Dictionary = {
   id: number;
@@ -9,7 +11,7 @@ export type Dictionary = {
   targetLang: string;
 };
 export type Section = { id: number; dictionaryId: number; key: string; title: string };
-export type EntryStatus = "none" | "new" | "due" | "overdue" | "good";
+export type EntryStatus = "none" | "skip" | "new" | "soon" | "overdue" | "later";
 export type EntrySummary = {
   id: number;
   label: string;
@@ -71,3 +73,52 @@ export const useSections = (dictionaryId: number | null) =>
 export const useEntries = (sectionId: number | null) =>
   useQuery(dictionaryQueries.entries(sectionId));
 export const useEntry = (entryId: number | null) => useQuery(dictionaryQueries.entry(entryId));
+
+/** Rates a word from the dictionary, creating its card first if it has none. */
+export function useSubmitDictionaryRating() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ entry, rating }: { entry: EntrySummary | Entry; rating: string }) => {
+      const cardId = entry.cardId ?? (await dictTrack(entry.id));
+      return invoke<Card>("submit_rating", { cardId, rating });
+    },
+    // onSettled, so the grid still updates if tracking worked but rating failed
+    onSettled: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: cardsQuery.all() }),
+        qc.invalidateQueries({ queryKey: dictionaryQueries.all() }),
+      ]),
+  });
+}
+
+export type QueueEntry = EntrySummary & { sourceLang: string; targetLang: string };
+
+// Keyed under "entries" so that invalidating entry lists also refreshes the queues.
+const queueKey = () => [...dictionaryQueries.all(), "entries", "queue"] as const;
+
+export const useDueEntries = (dictionaryId: number | null) =>
+  useQuery({
+    queryKey: [...queueKey(), "due", dictionaryId],
+    queryFn:
+      dictionaryId === null
+        ? skipToken
+        : () => invoke<QueueEntry[]>("dict_due", { dictionaryId }),
+    staleTime: 0,
+    refetchInterval: 60_000,
+  });
+
+const LEARN_WINDOW = 6;
+
+export const useRecommended = (dictionaryId: number | null) =>
+  useQuery({
+    queryKey: [...queueKey(), "recommended", dictionaryId],
+    queryFn:
+      dictionaryId === null
+        ? skipToken
+        : () => invoke<QueueEntry[]>("dict_recommend", { dictionaryId, limit: LEARN_WINDOW }),
+    staleTime: 0,
+  });
+
+export const dictSetSkip = (entryId: number, skipped: boolean) =>
+  invoke<void>("dict_set_skip", { entryId, skipped });
