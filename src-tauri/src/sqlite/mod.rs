@@ -86,6 +86,10 @@ pub fn init(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             UNIQUE (section_id, key)
         );
 
+        CREATE TABLE IF NOT EXISTS skip_entries (
+            entry_id INTEGER PRIMARY KEY REFERENCES entries(id) ON DELETE CASCADE
+        );
+
         COMMIT;",
     )?;
 

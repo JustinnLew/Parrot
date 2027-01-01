@@ -111,17 +111,19 @@ pub async fn dict_entries(db: State<'_, Db>, section_id: i64) -> Result<Vec<Entr
     list(
         &db,
         "SELECT e.id, e.label, e.card_id,
-                CASE
-                    WHEN e.card_id IS NULL THEN 'none'
-                    WHEN s.card_id IS NULL THEN 'new'
-                    WHEN s.due <= ?2 - ?3 THEN 'overdue'
-                    WHEN s.due <= ?2 THEN 'due'
-                    ELSE 'none'
-                END
-         FROM entries e
-         LEFT JOIN card_states s ON s.card_id = e.card_id
-         WHERE e.section_id = ?1
-         ORDER BY e.id",
+            CASE
+                WHEN e.card_id IS NULL AND se.entry_id IS NOT NULL THEN 'skip'
+                WHEN e.card_id IS NULL THEN 'none'
+                WHEN s.card_id IS NULL THEN 'new'
+                WHEN s.due <= ?2 - ?3 THEN 'overdue'
+                WHEN s.due <= ?2 THEN 'due'
+                ELSE 'good'
+            END
+        FROM entries e
+        LEFT JOIN card_states s ON s.card_id = e.card_id
+        LEFT JOIN skip_entries se ON se.entry_id = e.id
+        WHERE e.section_id = ?1
+        ORDER BY e.id",
         params![section_id, now()?, OVERDUE_AFTER],
         |r| {
             Ok(EntrySummary {
@@ -154,7 +156,7 @@ pub async fn dict_entry(db: State<'_, Db>, entry_id: i64) -> Result<Entry, Strin
     })
 }
 
-/// Maps a dictionary entry onto one of the app's card kinds.
+// Maps a dictionary entry onto one of the app's card kinds.
 fn card_data(
     kind: &str,
     label: String,
@@ -183,7 +185,7 @@ fn card_data(
     }
 }
 
-/// Creates the card for an entry, or returns the one it already has.
+// Creates the card for an entry, or returns the one it already has.
 #[tauri::command]
 pub async fn dict_track(db: State<'_, Db>, entry_id: i64) -> Result<i64, String> {
     let mut conn = db.0.lock().map_err(err)?;
@@ -240,4 +242,92 @@ pub async fn dict_track(db: State<'_, Db>, entry_id: i64) -> Result<i64, String>
     .map_err(err)?;
     tx.commit().map_err(err)?;
     Ok(id)
+}
+
+// Opts a word out of recommendations, or back in.
+#[tauri::command]
+pub async fn dict_set_skip(db: State<'_, Db>, entry_id: i64, skipped: bool) -> Result<(), String> {
+    let conn = db.0.lock().map_err(err)?;
+    let sql = if skipped {
+        "INSERT OR IGNORE INTO skip_entries (entry_id) VALUES (?1)"
+    } else {
+        "DELETE FROM skip_entries WHERE entry_id = ?1"
+    };
+    conn.execute(sql, [entry_id]).map_err(err)?;
+    Ok(())
+}
+
+// An entry in a study queue, with what the review screen needs.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QueueEntry {
+    id: i64,
+    label: String,
+    card_id: Option<i64>,
+    status: String,
+    source_lang: String,
+    target_lang: String,
+}
+
+fn queue_entry(r: &Row) -> rusqlite::Result<QueueEntry> {
+    Ok(QueueEntry {
+        id: r.get(0)?,
+        label: r.get(1)?,
+        card_id: r.get(2)?,
+        status: r.get(3)?,
+        source_lang: r.get(4)?,
+        target_lang: r.get(5)?,
+    })
+}
+
+// The next untracked words in level order, skipping ignored ones.
+#[tauri::command]
+pub async fn dict_recommend(
+    db: State<'_, Db>,
+    dictionary_id: i64,
+    limit: i64,
+) -> Result<Vec<QueueEntry>, String> {
+    list(
+        &db,
+        "SELECT e.id, e.label, e.card_id, 'none', d.source_lang, d.target_lang
+         FROM entries e
+         JOIN sections sec ON sec.id = e.section_id
+         JOIN dictionaries d ON d.id = sec.dictionary_id
+         WHERE d.id = ?1
+           AND e.card_id IS NULL
+           AND e.id NOT IN (SELECT entry_id FROM skip_entries)
+         ORDER BY sec.position, e.id
+         LIMIT ?2",
+        params![dictionary_id, limit],
+        queue_entry,
+    )
+}
+
+// Tracked words that need reviewing, longest overdue first, then never-reviewed ones.
+// Pass no dictionary_id to search every dictionary.
+#[tauri::command]
+pub async fn dict_due(
+    db: State<'_, Db>,
+    dictionary_id: Option<i64>,
+) -> Result<Vec<QueueEntry>, String> {
+    list(
+        &db,
+        "SELECT e.id, e.label, e.card_id,
+                CASE
+                    WHEN s.card_id IS NULL THEN 'new'
+                    WHEN s.due <= ?2 - ?3 THEN 'overdue'
+                    ELSE 'due'
+                END,
+                d.source_lang, d.target_lang
+         FROM entries e
+         JOIN sections sec ON sec.id = e.section_id
+         JOIN dictionaries d ON d.id = sec.dictionary_id
+         LEFT JOIN card_states s ON s.card_id = e.card_id
+         WHERE e.card_id IS NOT NULL
+           AND (?1 IS NULL OR d.id = ?1)
+           AND (s.card_id IS NULL OR s.due <= ?2)
+         ORDER BY s.due IS NULL, s.due, e.id",
+        params![dictionary_id, now()?, OVERDUE_AFTER],
+        queue_entry,
+    )
 }
