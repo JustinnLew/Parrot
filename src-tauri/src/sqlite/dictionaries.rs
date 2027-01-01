@@ -114,10 +114,10 @@ pub async fn dict_entries(db: State<'_, Db>, section_id: i64) -> Result<Vec<Entr
             CASE
                 WHEN e.card_id IS NULL AND se.entry_id IS NOT NULL THEN 'skip'
                 WHEN e.card_id IS NULL THEN 'none'
-                WHEN s.card_id IS NULL THEN 'new'
+                WHEN COALESCE(s.reps, 0) = 0 THEN 'new'
                 WHEN s.due <= ?2 - ?3 THEN 'overdue'
-                WHEN s.due <= ?2 THEN 'due'
-                ELSE 'good'
+                WHEN s.due < ?2 + ?3 THEN 'soon'      -- due now or within 24h
+                ELSE 'later'
             END
         FROM entries e
         LEFT JOIN card_states s ON s.card_id = e.card_id
