@@ -303,8 +303,6 @@ pub async fn dict_recommend(
     )
 }
 
-// Tracked words that need reviewing, longest overdue first, then never-reviewed ones.
-// Pass no dictionary_id to search every dictionary.
 #[tauri::command]
 pub async fn dict_due(
     db: State<'_, Db>,
@@ -314,9 +312,9 @@ pub async fn dict_due(
         &db,
         "SELECT e.id, e.label, e.card_id,
                 CASE
-                    WHEN s.card_id IS NULL THEN 'new'
+                    WHEN COALESCE(s.reps, 0) = 0 THEN 'new'
                     WHEN s.due <= ?2 - ?3 THEN 'overdue'
-                    ELSE 'due'
+                    ELSE 'soon'
                 END,
                 d.source_lang, d.target_lang
          FROM entries e
@@ -325,7 +323,9 @@ pub async fn dict_due(
          LEFT JOIN card_states s ON s.card_id = e.card_id
          WHERE e.card_id IS NOT NULL
            AND (?1 IS NULL OR d.id = ?1)
-           AND (s.card_id IS NULL OR s.due <= ?2)
+           AND (s.card_id IS NULL OR s.due < ?2 + ?3)
+           AND (s.card_id IS NULL OR s.due <= ?2
+                OR (s.due < ?2 + ?3 AND s.last_review <= ?2 - 3600))
          ORDER BY s.due IS NULL, s.due, e.id",
         params![dictionary_id, now()?, OVERDUE_AFTER],
         queue_entry,
