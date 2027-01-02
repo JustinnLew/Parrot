@@ -63,6 +63,8 @@ pub fn run() {
             sqlite::dictionaries::dict_due,
             sqlite::dictionaries::dict_recommend,
             sqlite::dictionaries::dict_set_skip,
+            sqlite::home::cards_due,
+            sqlite::home::dict_summary,
             translate::translate_text,
             settings::settings_set_source_lang,
             settings::settings_set_target_lang,

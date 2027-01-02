@@ -11,6 +11,8 @@ pub mod dictionaries;
 pub mod fsrs;
 pub mod importer;
 pub mod pairs;
+pub mod home;
+
 pub struct Db(pub Mutex<Connection>);
 
 pub fn init(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
