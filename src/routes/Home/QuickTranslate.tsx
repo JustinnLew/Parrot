@@ -176,7 +176,6 @@ export default function QuickTranslate() {
 
   return (
     <section aria-label="Quick translate">
-      <h2 className="mb-2 text-lg font-semibold">Quick translate</h2>
       <div className="mb-2"><LanguagePicker /></div>
       <div className="flex gap-2">
         <input

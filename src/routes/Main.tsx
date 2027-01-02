@@ -3,8 +3,9 @@ import Decks from "./Deck/Decks";
 import Cards from "./Card/Cards";
 import NavBar from "@/components/NavBar";
 import Home from "./Home/Home";
+import Learn from "./Learn/Learn";
 
-export type Tab = "home" | "decks" | "stats" | "cards";
+export type Tab = "home" | "decks" | "cards" | "learn";
 
 export default function Main() {
   const [tab, setTab] = useState<Tab>("home");
@@ -18,6 +19,7 @@ export default function Main() {
         <NavBar tab={tab} setTab={setTab} />
 
         <Home visible={tab == "home"} />
+        <Learn visible={tab == "learn"} />
         <Decks visible={tab == "decks"} />
         <Cards visible={tab == "cards"} />
       </div>

@@ -5,9 +5,9 @@ import { MotionConfig, motion } from "motion/react";
 import { Tab } from "@/routes/Main";
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: "home", label: "Home" },
+  { id: "learn", label: "Learn" },
   { id: "decks", label: "Decks" },
-  { id: "cards", label: "Cards"}
+  { id: "cards", label: "Cards"},
 ];
 
 export default function NavBar({
@@ -22,13 +22,13 @@ export default function NavBar({
   return (
     <header
       data-tauri-drag-region
-      className="relative flex select-none items-center gap-6 border-b border-white/10 px-4 py-2.5 mb-2.5"
+      className="cursor-grab relative flex select-none items-center gap-6 border-b border-white/10 px-4 py-2.5 mb-2.5"
     >
       {/* Brand */}
-      <div data-tauri-drag-region className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2.5">
         <div
-          data-tauri-drag-region
-          className="grid h-7 w-7 place-items-center rounded-full bg-linear-to-br from-cyan-300/40 to-cyan-500/10 text-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] ring-1 ring-white/20"
+          className="grid h-7 w-7 place-items-center cursor-pointer rounded-full bg-linear-to-br from-cyan-300/40 to-cyan-500/10 text-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] ring-1 ring-white/20"
+          onClick={() => setTab("home")}
         >
           🦜
         </div>
