@@ -27,7 +27,10 @@ export default function NavBar({
       {/* Brand */}
       <div className="flex items-center gap-2.5">
         <div
-          className="grid h-7 w-7 place-items-center cursor-pointer rounded-full bg-linear-to-br from-cyan-300/40 to-cyan-500/10 text-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] ring-1 ring-white/20"
+          className={`grid h-7 w-7 place-items-center cursor-pointer rounded-full bg-linear-to-br
+           from-cyan-300/40 to-cyan-500/10 text-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]
+           ring-1 ring-white/20 hover:scale-110 hover:border-white hover:border
+           ${tab === "home" ? "border-green-400 border" : ""}`}
           onClick={() => setTab("home")}
         >
           🦜
