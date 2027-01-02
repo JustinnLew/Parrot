@@ -43,7 +43,7 @@ export default function DictionarySelect({
 
   return (
     <div
-      className="relative self-start"
+      className="relative self-start mt-1"
       data-select-open={open || undefined}
       onMouseDown={(e) => e.preventDefault()}
     >
@@ -62,17 +62,20 @@ export default function DictionarySelect({
         }}
         onKeyDown={onKeyDown}
         onBlur={() => setOpen(false)}
-        className={`flex min-w-32 items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs transition-colors
+       className={`flex w-28 cursor-pointer items-center justify-between gap-2 rounded-xl border
+          px-3 py-1 text-sm text-cyan-100 transition-colors
           focus-visible:outline-2 focus-visible:outline-cyan-300/60 ${
-            open ? "bg-cyan-400/15 text-cyan-100" : "text-cyan-100 hover:bg-white/6"
+            open
+              ? "border-cyan-400/60 bg-cyan-400/20"
+              : "border-cyan-400/30 bg-cyan-400/10 hover:bg-cyan-400/15"
           }`}
       >
         <span className={current ? "" : "text-white/40"}>
           {current?.title ?? "Choose a dictionary"}
         </span>
         <ChevronDown
-          size={12}
-          strokeWidth={1.75}
+          size={14}
+          strokeWidth={2}
           className={`shrink-0 text-cyan-200/60 transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
@@ -82,7 +85,7 @@ export default function DictionarySelect({
           id={listId}
           role="listbox"
           aria-label="Dictionary"
-          className="absolute left-0 top-full z-50 mt-1 flex min-w-40 flex-col gap-0.5 rounded-xl border border-white/10 bg-slate-900 p-1.5 shadow-lg"
+          className="absolute right-0 top-full z-50 mt-1 flex flex-col w-28 gap-0.5 rounded-xl border border-white/10 bg-slate-900 p-1.5 shadow-lg"
         >
           {dictionaries.map((d, i) => (
             <button

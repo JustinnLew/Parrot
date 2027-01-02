@@ -1,6 +1,8 @@
 import { EntryStatus, EntrySummary, useEntries } from "@/services/dictionaries/api";
 
-const GRID = "grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2";
+const GRID =
+  "grid h-full grid-flow-col auto-cols-[5rem] grid-rows-[repeat(auto-fill,3.5rem)] " +
+  "content-start justify-start gap-2 overflow-x-auto p-0.5 pb-2 scroll-glass";
 
 const STATUS: Record<EntryStatus, { border: string; text: string }> = {
   none:    { border: "border-white/10", text: "" },
@@ -48,7 +50,7 @@ export default function EntryGrid({
   }
 
   return (
-    <div className={GRID}>
+    <div className={GRID} onWheel={(e) => { e.currentTarget.scrollLeft += e.deltaY; }}>
       {entries.map((entry) => {
         const status = STATUS[entry.status];
         return (

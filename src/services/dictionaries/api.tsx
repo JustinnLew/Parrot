@@ -10,7 +10,7 @@ export type Dictionary = {
   sourceLang: string;
   targetLang: string;
 };
-export type Section = { id: number; dictionaryId: number; key: string; title: string };
+export type Section = { id: number; dictionaryId: number; key: string; title: string, total: number; tracked: number };
 export type EntryStatus = "none" | "skip" | "new" | "soon" | "overdue" | "later";
 export type EntrySummary = {
   id: number;
@@ -45,7 +45,7 @@ export const dictionaryQueries = {
         dictionaryId === null
           ? skipToken
           : () => invoke<Section[]>("dict_sections", { dictionaryId }),
-      staleTime: Infinity,
+      staleTime: 0,
     }),
   entries: (sectionId: number | null) =>
     queryOptions({

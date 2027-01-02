@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { QueueEntry } from "@/services/dictionaries/api";
+import type { QueueEntry } from "@/services/dictionaries/api";
 import ReviewSession from "../Home/ReviewSession";
 import DictionaryBrowser from "../Home/DictionaryBrowser";
 
@@ -15,7 +15,7 @@ export default function Learn({ visible }: { visible: boolean }) {
       {queue && <ReviewSession items={queue} onClose={() => setQueue(null)} />}
 
       <div
-        className={`flex flex-col gap-4 overflow-y-scroll scroll-glass px-5 pb-2 pt-1 ${
+        className={`flex flex-col px-5 pb-4 pt-1 ${
           queue ? "invisible absolute inset-0" : "min-h-0 flex-1"
         }`}
       >
