@@ -31,6 +31,8 @@ pub struct Section {
     dictionary_id: i64,
     key: String,
     title: String,
+    total: i64,
+    tracked: i64,
 }
 
 #[derive(Serialize)]
@@ -92,8 +94,14 @@ pub async fn dict_list(db: State<'_, Db>) -> Result<Vec<Dictionary>, String> {
 pub async fn dict_sections(db: State<'_, Db>, dictionary_id: i64) -> Result<Vec<Section>, String> {
     list(
         &db,
-        "SELECT id, dictionary_id, key, title FROM sections
-         WHERE dictionary_id = ?1 ORDER BY position, id",
+        "SELECT s.id, s.dictionary_id, s.key, s.title, COUNT(e.id),
+                COUNT(CASE WHEN e.card_id IS NOT NULL OR se.entry_id IS NOT NULL THEN 1 END)
+         FROM sections s
+         LEFT JOIN entries e ON e.section_id = s.id
+         LEFT JOIN skip_entries se ON se.entry_id = e.id
+         WHERE s.dictionary_id = ?1
+         GROUP BY s.id
+         ORDER BY s.position, s.id",
         [dictionary_id],
         |r| {
             Ok(Section {
@@ -101,6 +109,8 @@ pub async fn dict_sections(db: State<'_, Db>, dictionary_id: i64) -> Result<Vec<
                 dictionary_id: r.get(1)?,
                 key: r.get(2)?,
                 title: r.get(3)?,
+                total: r.get(4)?,
+                tracked: r.get(5)?,
             })
         },
     )
