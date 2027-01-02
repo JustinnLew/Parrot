@@ -63,7 +63,7 @@ export default function DictionarySelect({
         onKeyDown={onKeyDown}
         onBlur={() => setOpen(false)}
        className={`flex w-28 cursor-pointer items-center justify-between gap-2 rounded-xl border
-          px-3 py-1 text-sm text-cyan-100 transition-colors
+          px-3 py-1 text-xs text-cyan-100 transition-colors
           focus-visible:outline-2 focus-visible:outline-cyan-300/60 ${
             open
               ? "border-cyan-400/60 bg-cyan-400/20"

@@ -60,7 +60,7 @@ export default function EntryGrid({
             title={entry.label}
             aria-label={status.text ? `${entry.label}, ${status.text}` : entry.label}
             onClick={() => onSelect(entry)}
-            className={`h-14 cursor-pointer truncate rounded-lg border bg-white/3 px-1 text-lg text-cyan-50
+            className={`h-14 cursor-pointer truncate rounded-lg border bg-white/3 px-1 text-md text-cyan-50
               transition-colors [content-visibility:auto] hover:bg-white/8
               focus-visible:outline-2 focus-visible:outline-cyan-300/60 ${status.border}`}
           >

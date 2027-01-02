@@ -50,8 +50,8 @@ export default function DictionaryBrowser({
 
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-3">
-      <header className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-white">Dictionaries</h1>
+      <header className="flex items-center justify-between mb-2">
+        <h1 className="text-2xl font-semibold text-white">Dictionaries</h1>
         <DictionarySelect
           dictionaries={dictionaries.data ?? []}
           value={dictionary.id}
@@ -74,7 +74,7 @@ export default function DictionaryBrowser({
               aria-pressed={selected}
               aria-label={`${s.title}, ${s.tracked} of ${s.total} done`}
               onClick={() => setSection(s.id)}
-              className={`${button} flex flex-col justify-center gap-1.5 whitespace-nowrap px-4 ${
+              className={`${button} text-xs flex flex-col justify-center gap-1.5 whitespace-nowrap px-4 ${
                 selected ? "border-cyan-400/60 bg-cyan-400/20" : "border-white/10 bg-white/4 hover:bg-white/8"
               }`}
             >

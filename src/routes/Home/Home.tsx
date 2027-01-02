@@ -110,7 +110,7 @@ export default function Home({ visible }: { visible: boolean }) {
                     </li>
                   ))}
                 </ul>
-                <button type="button" className={`${primary} min-h-13 text-base`} onClick={() => setQueue(due)}>
+                <button type="button" className={`${primary} text-base`} onClick={() => setQueue(due)}>
                   Start review
                 </button>
                 {overdue.length > 0 && overdue.length < due.length && (
@@ -130,11 +130,11 @@ export default function Home({ visible }: { visible: boolean }) {
               <button
                 key={d.id}
                 type="button"
-                className={`${button} flex min-h-14 items-center justify-between gap-3 border-white/10 bg-white/4 hover:bg-white/8`}
+                className={`${button} flex items-center justify-between gap-3 border-white/10 bg-white/4 hover:bg-white/8`}
                 disabled={d.due === 0}
                 onClick={() => startDictionary(d.id)}
               >
-                <span>{d.title}</span>
+                <span className="text-xs">{d.title}</span>
                 <span className="text-xs text-white/50">
                   {d.due === 0 ? "Nothing due" : `${d.due} due`}
                   {d.overdue > 0 && ` · ${d.overdue} overdue`}
