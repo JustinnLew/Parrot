@@ -9,9 +9,9 @@ pub mod cards;
 pub mod decks;
 pub mod dictionaries;
 pub mod fsrs;
+pub mod home;
 pub mod importer;
 pub mod pairs;
-pub mod home;
 
 pub struct Db(pub Mutex<Connection>);
 

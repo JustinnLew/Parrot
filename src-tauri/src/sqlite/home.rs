@@ -1,6 +1,6 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use rusqlite::{params, Params, Row};
+use rusqlite::{Params, Row, params};
 use serde::Serialize;
 use tauri::State;
 
