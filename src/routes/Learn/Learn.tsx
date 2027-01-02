@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { QueueEntry } from "@/services/dictionaries/api";
-import ReviewSession from "../Home/ReviewSession";
-import DictionaryBrowser from "../Home/DictionaryBrowser";
+import ReviewSession from "./ReviewSession";
+import DictionaryBrowser from "./DictionaryBrowser";
 
 export default function Learn({ visible }: { visible: boolean }) {
   const [queue, setQueue] = useState<QueueEntry[] | null>(null);

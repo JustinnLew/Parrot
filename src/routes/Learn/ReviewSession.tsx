@@ -9,42 +9,51 @@ import { dictionaryQueries, dictSetSkip, dictTrack, QueueEntry, useEntry } from 
 import ReviewCard from "../Card/ReviewCard";
 import { cardsQuery } from "@/services/cards/useCardList";
 
-/** Steps through a queue of words. A single word is a queue of one. */
+/** A dictionary word, or a plain card that already exists. */
+export type SessionItem = QueueEntry | { cardId: number; status: string };
+
+/** Steps through a queue. A single word is a queue of one. */
 export default function ReviewSession({
   items,
   onClose,
 }: {
-  items: QueueEntry[];
+  items: SessionItem[];
   onClose: () => void;
 }) {
   // Copied once, so refetches after each rating can't reshuffle the session.
   const [queue] = useState(items);
   const [index, setIndex] = useState(0);
+  const item = queue[index];
   const onNext = index + 1 < queue.length ? () => setIndex(index + 1) : undefined;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <Step key={queue[index].id} item={queue[index]} onNext={onNext} onClose={onClose} />
+      <Step
+        key={"id" in item ? `entry-${item.id}` : `card-${item.cardId}`}
+        item={item}
+        onNext={onNext}
+        onClose={onClose}
+      />
     </div>
   );
 }
 
 type StepProps = { item: QueueEntry; onNext?: () => void; onClose: () => void };
 
-function Step({ item, onNext, onClose }: StepProps) {
-  // Decided by the queue snapshot, so adding a word never opens its card.
-  return item.cardId === null ? (
-    <InitialReview item={item} onNext={onNext} onClose={onClose} />
-  ) : (
-    <CardReview cardId={item.cardId} onNext={onNext} onClose={onClose} />
-  );
+function Step({ item, onNext, onClose }: Omit<StepProps, "item"> & { item: SessionItem }) {
+  // Only a dictionary word can be without a card. Decided by the queue snapshot,
+  // so adding a word never opens its card.
+  if (item.cardId !== null) {
+    return <CardReview cardId={item.cardId} onNext={onNext} onClose={onClose} />;
+  }
+  return "id" in item ? <InitialReview item={item} onNext={onNext} onClose={onClose} /> : null;
 }
 
 function SessionBar({ onNext, onClose }: { onNext?: () => void; onClose: () => void }) {
   return (
     <ToolBar className="flex justify-between pb-2 pt-1">
       <ToolButton icon={HomeIcon} label="Return" onClick={onClose} />
-      {onNext && <ToolButton icon={ArrowBigRight} label="Next" onClick={onNext} />}
+      {onNext && <ToolButton icon={ArrowBigRight} label="Skip" onClick={onNext} />}
     </ToolBar>
   );
 }
@@ -136,7 +145,7 @@ function InitialReview({
 
       <section className="m-4 flex-1">
         {preview ? (
-          <CardDisplay card={preview} variant="review" showRead={true} />
+          <CardDisplay card={preview} variant="review" />
         ) : (
           <p role={isError ? "alert" : "status"} className="text-center text-sm text-white/40">
             {isError ? "Couldn't load this word." : "Loading word…"}
